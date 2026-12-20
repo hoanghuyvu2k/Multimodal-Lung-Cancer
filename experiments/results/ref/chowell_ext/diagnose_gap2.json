@@ -1,0 +1,38 @@
+{
+ "rs0 all 538 NSCLC": {
+  "pan": 0.6749670966043696,
+  "nsclc_only": 0.6561200315872597
+ },
+ "rs0 NSCLC of Training sheet (430)": {
+  "pan": 0.6424462365591398,
+  "nsclc_only": 0.634247311827957
+ },
+ "rs0 NSCLC of Test sheet (108)": {
+  "pan": 0.8106024096385542,
+  "nsclc_only": 0.7436144578313254
+ },
+ "rs1 all 538 NSCLC": {
+  "pan": 0.6654558217074669,
+  "nsclc_only": 0.6580503641309116
+ },
+ "rs1 NSCLC of Training sheet (430)": {
+  "pan": 0.6284139784946237,
+  "nsclc_only": 0.6263172043010752
+ },
+ "rs1 NSCLC of Test sheet (108)": {
+  "pan": 0.8187951807228916,
+  "nsclc_only": 0.7840963855421687
+ },
+ "rs2 all 538 NSCLC": {
+  "pan": 0.6751425813810652,
+  "nsclc_only": 0.6558568044222164
+ },
+ "rs2 NSCLC of Training sheet (430)": {
+  "pan": 0.6392741935483872,
+  "nsclc_only": 0.6266397849462366
+ },
+ "rs2 NSCLC of Test sheet (108)": {
+  "pan": 0.826987951807229,
+  "nsclc_only": 0.7759036144578314
+ }
+}

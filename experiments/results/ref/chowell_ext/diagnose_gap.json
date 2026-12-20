@@ -1,0 +1,16 @@
+{
+ "published RF16_prob, NSCLC test sheet (n=108)": 0.824578313253012,
+ "our refit RF16 pan-cancer train -> NSCLC test (n=108)": 0.824578313253012,
+ "RF NSCLC-only train (n=430) -> NSCLC test (n=108)": 0.7571084337349399,
+ "LR NSCLC-only train (n=430) -> NSCLC test (n=108)": 0.7156626506024095,
+ "CV538 RF 15 vars": 0.664402913047293,
+ "CV538 RF labs 10": 0.6035798894445906,
+ "CV538 RF gen 5": 0.6330086864964465,
+ "CV538 LR 15 vars": 0.6471703079757831,
+ "CV538 LR labs 10": 0.6221988242519962,
+ "CV538 LR gen 5": 0.5815565499692901,
+ "CV538 LR 15 vars, log NLR/TMB/platelets": 0.6296393787838905,
+ "DyAM single source 15 vars, 125 epochs": 0.6517329121698692,
+ "DyAM single source 15 vars, 1000 epochs": 0.6266736860577344,
+ "DyAM single source 15 vars log, 125 epochs": 0.6454856541195053
+}

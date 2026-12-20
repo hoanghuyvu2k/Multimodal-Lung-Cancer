@@ -1,0 +1,20 @@
+{
+ "17__numeric__dyam": {
+  "label": "Rad+IHC-A+Gen+PDL1",
+  "variant": "numeric",
+  "mech": "dyam",
+  "auc": 0.7982563208369662,
+  "ci": [
+   0.7353828732192325,
+   0.8611297684546999
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "gen_driver_mut_amp",
+   "cnl_pdl1_score"
+  ]
+ }
+}

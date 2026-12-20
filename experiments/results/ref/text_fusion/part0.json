@@ -1,0 +1,414 @@
+{
+ "01__gen_text__dyam": {
+  "label": "TMB",
+  "variant": "gen_text",
+  "mech": "dyam",
+  "auc": 0.5881429816913686,
+  "ci": [
+   0.49709273534480153,
+   0.6791932280379356
+  ],
+  "mods": [
+   "txt_gen_driver_tmb"
+  ]
+ },
+ "01__gen_text__ovo": {
+  "label": "TMB",
+  "variant": "gen_text",
+  "mech": "ovo",
+  "auc": 0.5881429816913686,
+  "ci": [
+   0.49709273534480153,
+   0.6791932280379356
+  ],
+  "mods": [
+   "txt_gen_driver_tmb"
+  ]
+ },
+ "04__gen_text__dyam": {
+  "label": "Gen",
+  "variant": "gen_text",
+  "mech": "dyam",
+  "auc": 0.6779860505666959,
+  "ci": [
+   0.6021125088336203,
+   0.7538595922997715
+  ],
+  "mods": [
+   "txt_gen_driver_mut_amp"
+  ]
+ },
+ "04__gen_text__ovo": {
+  "label": "Gen",
+  "variant": "gen_text",
+  "mech": "ovo",
+  "auc": 0.6779860505666959,
+  "ci": [
+   0.6021125088336203,
+   0.7538595922997715
+  ],
+  "mods": [
+   "txt_gen_driver_mut_amp"
+  ]
+ },
+ "04__gen_rp__dyam": {
+  "label": "Gen",
+  "variant": "gen_rp",
+  "mech": "dyam",
+  "auc": 0.6661290322580649,
+  "ci": [
+   0.5872223318950232,
+   0.7450357326211066
+  ],
+  "mods": [
+   "rp_gen_driver_mut_amp"
+  ]
+ },
+ "04__gen_rp__ovo": {
+  "label": "Gen",
+  "variant": "gen_rp",
+  "mech": "ovo",
+  "auc": 0.6661290322580649,
+  "ci": [
+   0.5872223318950232,
+   0.7450357326211066
+  ],
+  "mods": [
+   "rp_gen_driver_mut_amp"
+  ]
+ },
+ "07__gen_text__dyam": {
+  "label": "TMB+PDL1",
+  "variant": "gen_text",
+  "mech": "dyam",
+  "auc": 0.7086312118570186,
+  "ci": [
+   0.6362763610458669,
+   0.7809860626681703
+  ],
+  "mods": [
+   "txt_gen_driver_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "07__gen_text__ovo": {
+  "label": "TMB+PDL1",
+  "variant": "gen_text",
+  "mech": "ovo",
+  "auc": 0.7078465562336529,
+  "ci": [
+   0.6357154505993718,
+   0.7799776618679339
+  ],
+  "mods": [
+   "txt_gen_driver_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "07__pdl1_text__dyam": {
+  "label": "TMB+PDL1",
+  "variant": "pdl1_text",
+  "mech": "dyam",
+  "auc": 0.6934612031386225,
+  "ci": [
+   0.6122014924836204,
+   0.7747209137936245
+  ],
+  "mods": [
+   "gen_driver_tmb",
+   "txt_cnl_pdl1_score"
+  ]
+ },
+ "07__pdl1_text__ovo": {
+  "label": "TMB+PDL1",
+  "variant": "pdl1_text",
+  "mech": "ovo",
+  "auc": 0.7254141238012206,
+  "ci": [
+   0.6569126845881402,
+   0.793915563014301
+  ],
+  "mods": [
+   "gen_driver_tmb",
+   "txt_cnl_pdl1_score"
+  ]
+ },
+ "13__gen_text__dyam": {
+  "label": "IHC-G+Gen",
+  "variant": "gen_text",
+  "mech": "dyam",
+  "auc": 0.7775501307759374,
+  "ci": [
+   0.7051496081183236,
+   0.8499506534335511
+  ],
+  "mods": [
+   "path_ihc_glcm",
+   "txt_gen_driver_mut_amp"
+  ]
+ },
+ "13__gen_text__ovo": {
+  "label": "IHC-G+Gen",
+  "variant": "gen_text",
+  "mech": "ovo",
+  "auc": 0.7781604184829991,
+  "ci": [
+   0.7059457900448384,
+   0.8503750469211598
+  ],
+  "mods": [
+   "path_ihc_glcm",
+   "txt_gen_driver_mut_amp"
+  ]
+ },
+ "13__gen_rp__dyam": {
+  "label": "IHC-G+Gen",
+  "variant": "gen_rp",
+  "mech": "dyam",
+  "auc": 0.739886660854403,
+  "ci": [
+   0.6652553683633725,
+   0.8145179533454335
+  ],
+  "mods": [
+   "path_ihc_glcm",
+   "rp_gen_driver_mut_amp"
+  ]
+ },
+ "13__gen_rp__ovo": {
+  "label": "IHC-G+Gen",
+  "variant": "gen_rp",
+  "mech": "ovo",
+  "auc": 0.7395379250217959,
+  "ci": [
+   0.6649659010070738,
+   0.8141099490365181
+  ],
+  "mods": [
+   "path_ihc_glcm",
+   "rp_gen_driver_mut_amp"
+  ]
+ },
+ "16__gen_text__dyam": {
+  "label": "Rad+IHC-A+MutAmp",
+  "variant": "gen_text",
+  "mech": "dyam",
+  "auc": 0.7610723626852658,
+  "ci": [
+   0.6944004198545247,
+   0.8277443055160069
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "txt_gen_driver_non_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "16__gen_text__ovo": {
+  "label": "Rad+IHC-A+MutAmp",
+  "variant": "gen_text",
+  "mech": "ovo",
+  "auc": 0.7571490845684394,
+  "ci": [
+   0.6904707809913943,
+   0.8238273881454846
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "txt_gen_driver_non_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "16__pdl1_text__dyam": {
+  "label": "Rad+IHC-A+MutAmp",
+  "variant": "pdl1_text",
+  "mech": "dyam",
+  "auc": 0.7901046207497822,
+  "ci": [
+   0.7259552993215062,
+   0.8542539421780582
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "gen_driver_non_tmb",
+   "txt_cnl_pdl1_score"
+  ]
+ },
+ "16__pdl1_text__ovo": {
+  "label": "Rad+IHC-A+MutAmp",
+  "variant": "pdl1_text",
+  "mech": "ovo",
+  "auc": 0.764559721011334,
+  "ci": [
+   0.6976859946043101,
+   0.8314334474183578
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "gen_driver_non_tmb",
+   "txt_cnl_pdl1_score"
+  ]
+ },
+ "16__gen_rp__dyam": {
+  "label": "Rad+IHC-A+MutAmp",
+  "variant": "gen_rp",
+  "mech": "dyam",
+  "auc": 0.7621185701830866,
+  "ci": [
+   0.6954827046263996,
+   0.8287544357397736
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "rp_gen_driver_non_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "16__gen_rp__ovo": {
+  "label": "Rad+IHC-A+MutAmp",
+  "variant": "gen_rp",
+  "mech": "ovo",
+  "auc": 0.7365736704446384,
+  "ci": [
+   0.665799123749239,
+   0.8073482171400378
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "rp_gen_driver_non_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "19__gen_text__dyam": {
+  "label": "Rad+IHC-A+Gen+TMB+PDL1",
+  "variant": "gen_text",
+  "mech": "dyam",
+  "auc": 0.7778552746294682,
+  "ci": [
+   0.7130370983870145,
+   0.842673450871922
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "txt_gen_driver_non_tmb",
+   "txt_gen_driver_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "19__gen_text__ovo": {
+  "label": "Rad+IHC-A+Gen+TMB+PDL1",
+  "variant": "gen_text",
+  "mech": "ovo",
+  "auc": 0.7677419354838708,
+  "ci": [
+   0.7012368108309579,
+   0.8342470601367837
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "txt_gen_driver_non_tmb",
+   "txt_gen_driver_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "19__pdl1_text__dyam": {
+  "label": "Rad+IHC-A+Gen+TMB+PDL1",
+  "variant": "pdl1_text",
+  "mech": "dyam",
+  "auc": 0.7931124673060159,
+  "ci": [
+   0.7297237114081948,
+   0.856501223203837
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "gen_driver_non_tmb",
+   "gen_driver_tmb",
+   "txt_cnl_pdl1_score"
+  ]
+ },
+ "19__pdl1_text__ovo": {
+  "label": "Rad+IHC-A+Gen+TMB+PDL1",
+  "variant": "pdl1_text",
+  "mech": "ovo",
+  "auc": 0.7927637314734088,
+  "ci": [
+   0.7299912168508849,
+   0.8555362460959328
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "gen_driver_non_tmb",
+   "gen_driver_tmb",
+   "txt_cnl_pdl1_score"
+  ]
+ },
+ "19__gen_rp__dyam": {
+  "label": "Rad+IHC-A+Gen+TMB+PDL1",
+  "variant": "gen_rp",
+  "mech": "dyam",
+  "auc": 0.7625980819529206,
+  "ci": [
+   0.6955936949540341,
+   0.829602468951807
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "rp_gen_driver_non_tmb",
+   "gen_driver_tmb",
+   "cnl_pdl1_score"
+  ]
+ },
+ "19__gen_rp__ovo": {
+  "label": "Rad+IHC-A+Gen+TMB+PDL1",
+  "variant": "gen_rp",
+  "mech": "ovo",
+  "auc": 0.7625980819529206,
+  "ci": [
+   0.6930182665851081,
+   0.832177897320733
+  ],
+  "mods": [
+   "rad_lesion_pc",
+   "rad_lesion_pl",
+   "rad_lesion_ln",
+   "path_ihc_pdl1",
+   "rp_gen_driver_non_tmb",
+   "gen_driver_tmb",
+   "cnl_pdl1_score"
+  ]
+ }
+}
