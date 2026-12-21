@@ -61,4 +61,4 @@ W = np.random.default_rng(0).normal(0, 1 / np.sqrt(384), (13, 384))
 Z = X @ W
 Z /= np.linalg.norm(Z, axis=1, keepdims=True)
 pd.DataFrame(Z, index=df.index, columns=[f"nlp_{i}" for i in range(384)]).to_parquet(OUT / "randproj.parquet")
-print("xong", df.shape)
+print("done", df.shape)

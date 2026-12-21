@@ -632,7 +632,7 @@ def prepare_rad_modality_by_size(df_dict, df, modality_mask, sites, name, sort='
         R-101      pertubation-radiomics PC  | 1             99.9     9.99   <- dropped (not RAD_JOB_TAG)
         (R-103 has no PC lesion)
 
-    SAU:
+    AFTER:
     (a) df_dict['rad_lesion_pc']: EXACTLY 1 row per patient, index=main_index,
         numeric columns only (lesion_index, job_tag, site removed):
             main_index | fo_Mean  glcm_Contrast
@@ -6131,7 +6131,7 @@ def compute_cindex_bootstrap(summary_df, df_clinical, n_boot=1000, col='score', 
 
 
 def compare_cindex_bootstrap(df_a, df_b, df_clinical, n_boot=1000, seed=42):
-    # Bootstrap p-value cho ΔC = C(model_b) - C(model_a).
+    # Bootstrap p-value for ΔC = C(model_b) - C(model_a).
     # Null hypothesis: ΔC = 0 (the two models are equivalent).
     # p-value = fraction of bootstrap resamples with |ΔC_boot| >= |ΔC_obs| (two-sided).
     # Both summary_df must have a 'score' column; they are joined on the patient index before resampling

@@ -6,7 +6,7 @@ This script rebuilds them for verification.
 
 Config taken from notebook cell 13 (same as survival_analysis_nlp.py):
     epochs=125, lr=0.01, alpha=0.001, beta=0.0, cross_modality_enabled=False
-    rad filter l1_strength=0.1 cho PC/PL/LN, folds=10, DyAM (train)
+    rad filter l1_strength=0.1 for PC/PL/LN, folds=10, DyAM (train)
 
 Run from code/:  PYTHONPATH=. PYTHONIOENCODING=utf-8 python experiments/nlp_verify/verify_nlp_variants.py
 Output:          experiments/results/verify_nlp_variants.json

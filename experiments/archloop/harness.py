@@ -95,8 +95,8 @@ def screen(name, ctx):
         print(f"{label:<26}{u:>9.4f}{u + np.mean(d):>12.4f}{np.mean(d):>+9.4f}"
               f"{sum(x > 0 for x in d):>5}/5")
     m = float(np.mean(deltas))
-    verdict = "QUA (>= +0.005)" if m >= 0.005 else "KHONG QUA"
-    print(f"\nSANG LOC {name}: delta trung binh = {m:+.4f} -> {verdict}", flush=True)
+    verdict = "PASS (>= +0.005)" if m >= 0.005 else "FAIL"
+    print(f"\nSCREEN {name}: mean delta = {m:+.4f} -> {verdict}", flush=True)
     return m
 
 
