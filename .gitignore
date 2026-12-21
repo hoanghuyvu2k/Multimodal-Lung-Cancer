@@ -2,3 +2,9 @@ __pycache__/
 .cache/
 .env/
 *.log
+
+# outputs written by the table and figure scripts
+paper_1seed/tables/*
+paper_1seed/figures/*
+paper_1seed/supplementary/figures/*
+!paper_1seed/**/.gitkeep
