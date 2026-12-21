@@ -1,5 +1,5 @@
 """W4 step 2 (run in a venv with numpy>=2): cumulative/dynamic tdAUC (Uno) at 6, 12 and 18 months from the saved out-of-fold scores.
-    .env/sksurv/python/bin/python3.12 experiments/survival/compute_tdauc.py   (scikit-survival; setup_sksurv_env.sh)
+    .env/sksurv/python/bin/python3.12 experiments/survival/compute_tdauc.py --ref   (scikit-survival; setup_sksurv_env.sh)
 PFS in MONTHS as in the clinical table (column pfs), pfs_censor = 1 is an event."""
 import json
 import glob

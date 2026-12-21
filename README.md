@@ -38,7 +38,7 @@ The notebook reruns the pipeline of the paper in three parts:
 3. **Figures**: runs the figure scripts and shows Figures 1-6 and Supplementary Figures S1-S7.
 
 Install the environments (step 3 below), open the notebook in Jupyter or VS Code, select the kernel
-**Python 3.8 (reference)** and run all cells. Part 1 takes about 6 hours on 12 CPU cores with `PARALLEL = 3`. To run it without opening Jupyter (with
+**Python 3.8 (reference)** and run all cells. Part 1 takes about 4 hours on 12 CPU cores with `PARALLEL = 3`. To run it without opening Jupyter (with
 any Python that has Jupyter installed):
 
 ```bash
@@ -316,7 +316,7 @@ S=.env/sksurv/python/bin/python3.12
 $S experiments/survival/compute_tdauc_21_single.py
 $S experiments/survival/compute_tdauc_single.py
 $S experiments/survival/compute_tdauc_bm1_single.py
-$S experiments/survival/compute_tdauc.py
+$S experiments/survival/compute_tdauc.py --ref
 ```
 
 Steps that need other packages: `sentence-transformers` for `experiments/context_test/make_context.py` and `transformers` for
