@@ -142,7 +142,7 @@ def main():
     total = 0
     for title, script in FIG_SCRIPTS:
         n_text, problems = check(script)
-        status = 'OK' if not problems else f'{len(problems)} LOI'
+        status = 'OK' if not problems else f'{len(problems)} ERRORS'
         print(f'\n{title:<34} [{n_text} labels]  -> {status}')
         for kind, msg in problems:
             print(f'    {kind:<14} {msg}')

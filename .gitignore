@@ -8,3 +8,6 @@ paper_1seed/tables/*
 paper_1seed/figures/*
 paper_1seed/supplementary/figures/*
 !paper_1seed/**/.gitkeep
+.venv/
+experiments/results/train_*.csv
+reproduce_thesis_run.ipynb

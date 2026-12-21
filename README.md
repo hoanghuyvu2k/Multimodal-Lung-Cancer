@@ -9,19 +9,180 @@ The proposed model, **NOAM**, extends the Dynamic Attention Multimodal model (Dy
 (ii) a clinical embedding: the clinical variables of each patient are written as an English sentence and encoded with a pretrained
 sentence transformer (`all-MiniLM-L6-v2`, 384 dimensions). The four models compared are DyAM, DyAM-OvO, DyAM-NLP and NOAM.
 
-## Quick start
+## Getting started
 
-Open **`reproduce_thesis.ipynb`**. It walks through the whole pipeline in the order of the thesis: data, reference-environment
-check, every training run, the statistics, and every table and figure. By default it rebuilds the statistics, tables and figures
-from the stored training outputs (a few minutes); switches in its first code cell retrain the models as well.
+Everything needed is in the repository, including the data (about 70 MB). There are two Python environments:
+
+| Environment | Used for | Install |
+|---|---|---|
+| **Analysis** (any OS, Python >= 3.9) | the notebook, statistics, tables and figures | `pip install -r requirements.txt` |
+| **Reference** (Linux or WSL2, Python 3.8.15) | every training run, so that the AUCs match the thesis exactly | `bash experiments/reference_env/setup_ref_env.sh` |
+
+Both were tested on a fresh clone. The analysis environment was tested with Python 3.13 on Windows. The reference
+environment was tested in WSL2 Ubuntu 22.04; it needs about 1.1 GB of disk space and about 6 minutes to install.
+
+### 1. Clone
+
+```bash
+git clone https://github.com/hoanghuyvu2k/Multimodal-Lung-Cancer.git
+cd Multimodal-Lung-Cancer
+```
+
+### 2. Analysis environment and the notebook (no training, about 4 minutes)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+jupyter notebook reproduce_thesis.ipynb
+```
+
+Run all cells. The notebook rebuilds every statistic, table and figure of the thesis from the stored training outputs in
+`experiments/results/`. The tables are written to `paper_1seed/tables/` and the figures to `paper_1seed/figures/` and
+`paper_1seed/supplementary/figures/`. Figures are shown inline only when `pdftocairo` (poppler) is on the PATH. To run it without
+opening Jupyter, use `jupyter nbconvert --to notebook --execute reproduce_thesis.ipynb --output reproduce_thesis_run.ipynb`.
+
+Two stored files, `experiments/results/ref/single/perfold_stats.json` and `seed5_tests.json`, are rewritten by the notebook. Their
+fold-level signed-rank p values depend on the scipy version; the thesis does not use them. Restore the stored versions with
+`git checkout experiments/results`.
+
+### 3. Reference environment (needed only for training)
+
+On Linux, from the repository folder:
+
+```bash
+bash experiments/reference_env/setup_ref_env.sh      # Python 3.8.15 + the exact package versions, installed into ./.env/py38
+bash experiments/reference_env/run_ref.sh experiments/reference_env/verify_ref_env.py
+```
+
+The check trains one model (about 30 seconds) and must print
+`SMOKE DyAM (current code) Rad+IHC-A+Gen+PDL1 = 0.798256 ... MATCH`.
+
+**Windows.**
+1. Install WSL2 once: `wsl --install -d Ubuntu-22.04`.
+2. Run the same commands from the repository folder in PowerShell or cmd, with `wsl -d Ubuntu-22.04 --` in front. WSL starts in
+   the current folder:
+
+   ```bat
+   wsl -d Ubuntu-22.04 -- bash experiments/reference_env/setup_ref_env.sh
+   wsl -d Ubuntu-22.04 -- bash experiments/reference_env/run_ref.sh experiments/reference_env/verify_ref_env.py
+   ```
+
+3. In Git Bash, add `MSYS_NO_PATHCONV=1` in front of the command.
+4. To let the notebook run training, set `REF_RUN` before starting Jupyter:
+
+   ```bat
+   set REF_RUN=wsl -d Ubuntu-22.04 -- bash experiments/reference_env/run_ref.sh
+   ```
+
+**Why a fixed environment.** All results were produced with Python 3.8.15, torch 1.8.1+cpu, scikit-learn 0.24.2, numpy 1.20.3,
+scipy 1.6.3, pandas 1.2.5 and lifelines 0.26.0 on Linux. The exact versions are listed in
+`experiments/reference_env/requirements_ref.txt`. Another platform or other library versions give slightly different AUCs, for
+example 0.788 instead of 0.798 on Windows, so compare numbers only within one environment. Set `PY38_HOME` to use an environment
+installed in another folder.
+
+## Training a model: `train.py`
+
+`train.py` trains one of the four models on one data configuration with 10-fold cross-validation on the 247 patients. It prints
+the AUC with its 95% DeLong interval and saves the out-of-fold score of every patient. Always run it through `run_ref.sh`; on
+Windows, put `wsl -d Ubuntu-22.04 --` in front.
+
+```bash
+R="bash experiments/reference_env/run_ref.sh"
+$R train.py --list                                  # the 21 configurations and the modality names
+$R train.py --config 17 --model dyam                # best configuration of the original publication: AUC 0.798256
+$R train.py --config 21 --model noam                # NOAM, all sources: AUC 0.824324
+$R train.py --config 21 --model noam --five         # also the five further partitions: mean 0.7848, SD 0.0218
+$R train.py --modalities rad_lesion_pc path_ihc_glcm cnl_pdl1_score cnl_dem_labs --model dyam_nlp --out my_scores.csv
+```
+
+| `--model` | Model in the thesis | Attention | Clinical data |
+|---|---|---|---|
+| `dyam` | DyAM | cooperative | 13 numeric clinical variables |
+| `ovo` | DyAM-OvO | one-versus-others (competitive) | 13 numeric clinical variables |
+| `dyam_nlp` | DyAM-NLP | cooperative | clinical embedding |
+| `noam` (default) | NOAM (proposed) | one-versus-others | clinical embedding |
+
+**Options:**
+* `--config N`: configuration 1-21, numbered as in the thesis tables.
+* `--modalities ...`: your own combination of modality names instead of `--config` (see `--list`). For the NLP models, the
+  numeric clinical variables (`cnl_dem_labs`) are replaced by the clinical embedding, which is added if they are absent.
+* `--five`: also run the five further partitions. The labels are permuted with seeds 42, 7, 123, 2024 and 31337; the run reports
+  the mean and SD.
+* `--out`: where to write the out-of-fold scores. The default is `experiments/results/train_<config>_<model>.csv`.
+
+**Run time and output.** One run takes from a few seconds (one source) to about 1.5 minutes (all sources) on a CPU; `--five`
+takes six times as long.
+* Output file: a CSV with the columns `main_index`, `label` (0 = response, 1 = no response), `score` (higher = more likely no
+  response) and `fold`.
+* Stored result: with `--config`, the script also prints the stored result of the thesis run, so you can check that it was
+  reproduced.
+
+**Settings.** These are the settings of the thesis and the original DyAM notebook, defined in `experiments/common/benchmarks.py`:
+* training: 125 epochs, learning rate 0.01, alpha 0.001, beta 0;
+* cross-validation: `KFold(10, shuffle=True, random_state=0)` on the patients in their file order, seed 42;
+* radiomics: features selected inside each fold.
+
+## Using the stored training outputs
+
+The outputs of every training run of the thesis are stored in `experiments/results/`, so nothing has to be retrained to analyse
+them. Cross-validation trains one model per fold and the runs do not save model weights. What is stored is the out-of-fold
+prediction of every patient (each patient scored by the model that did not see that patient), plus JSON summaries.
+
+| Output | Content |
+|---|---|
+| `ref_all21_part*.json` | AUC of the 21 configurations x 4 models: `single_run` (thesis partition), `mean`, `sd`, `per_seed` (five partitions) |
+| `ref/single21/scores/<NN>__<model>.csv` | out-of-fold scores, thesis partition, configuration `NN` (01-21), models `dyam`, `ovo`, and `dyam_nlp`, `ovo_nlp` for configurations 20-21 (for the others they equal `dyam`, `ovo`) |
+| `ref/multi21/scores/<NN>__<model>.csv` | the same for the five further partitions (columns `seed_42` ... `seed_31337`) |
+| `ref/single/scores/*.csv` | clinical-encoding variants (`IHC-A__labs.csv`, `IHC-A__nlp_raw.csv`, ...) and BM1 models |
+| `ref/single/*.json`, `ref/single21/*.json` | bootstrap intervals, fold statistics, survival metrics and time-dependent AUC |
+
+Example: the AUC and the Kaplan-Meier split of NOAM (configuration 21) from the stored scores, in the analysis environment:
+
+```python
+import pandas as pd
+from sklearn.metrics import roc_auc_score
+
+s = pd.read_csv("experiments/results/ref/single21/scores/21__ovo_nlp.csv", index_col=0)    # NOAM = ovo_nlp
+print(len(s), "patients, AUC", round(roc_auc_score(s["label"], s["score"]), 6))           # 247 patients, AUC 0.824324
+
+clin = pd.read_csv("datasets/18193MSKMINDProjectM-OmnibusInventory_DATA_2021-12-20_1540-WITH-TB-and-SCANNER.csv",
+                   index_col="dmp_pt_id")
+s = s.join(clin[["pfs", "pfs_censor"]])                                                  # PFS for survival analyses
+s["high_risk"] = s["score"] > s["score"].median()
+print(s.groupby("high_risk")["pfs"].median())                                             # median PFS (months) per group
+```
+
+**Calling the training code from Python.** To train inside your own script, run it with `run_ref.sh`:
+
+```python
+from experiments.common.data_setup import load_all
+from experiments.common import benchmarks as B
+from experiments.nlp_verify.nlp_modality import add_nlp_modality
+from experiments.allcombo.run_ovo_singlerun import train_ovo_safe     # OvO attention; DyAM: experiments.allcombo.run_combo.train
+from lung_helpers import get_training_data, auc_roc_ci
+
+ctx = load_all()                     # all modalities, the mask of available sources, the labels
+add_nlp_modality(ctx)                # the clinical embedding as modality "cnl_nlp"
+mods = ["rad_lesion_pc", "rad_lesion_pl", "rad_lesion_ln", "path_ihc_glcm", "gen_driver_mut_amp", "cnl_pdl1_score", "cnl_nlp"]
+data, mask, labels = get_training_data(mods, ctx.modality_dict, ctx.modality_MASK, ctx.df_outcomes)
+params = dict(B.MODEL_PARAMS, no_scale=[mods.index("cnl_nlp")])      # the embedding must not be rescaled
+scores, _ = train_ovo_safe(data, mask, labels, ctx.rad_filters, params, folds=10, seed=42)
+print(auc_roc_ci(scores["label"].astype(float), scores["score"].astype(float), 0.95))   # NOAM, configuration 21: 0.824324
+```
+
+`ctx.rad_filters` holds the per-fold radiomics feature selection for the three radiomics modalities at positions 0-2. This is
+why the radiomics modalities come first; `train.py` builds the filters for any order.
 
 ## Repository layout
 
 ```
 reproduce_thesis.ipynb       notebook that reruns every experiment, table and figure of the thesis
+train.py                     train and evaluate one model on one configuration (see "Training a model")
+requirements.txt             packages of the analysis environment
 lung_helpers.py              DyAM / DyAM-OvO models, training (10-fold CV), evaluation (AUC, C-index, Cox, KM)
 clinical_nlp_embedding.py    clinical variables -> sentence -> 384-d embedding
-datasets/                    input features of the MSK MIND lung cohort (see "Data")
+datasets/                    input features of the MSK MIND lung cohort (see "Data" and datasets/README.md)
 experiments/
   common/                    data loading, the 21 configurations, model settings
   allcombo/                  training wrappers used for all configurations
@@ -123,24 +284,6 @@ scaling (`no_scale`).
 
 The feature tables are redistributed from the Synapse release of Vanguri et al. (2022) for reproducibility. Please cite that
 publication when using them and follow the Synapse terms of use; do not attempt to re-identify patients.
-
-## Reference environment
-
-All results were produced in one fixed environment: Linux (WSL2 Ubuntu 22.04), Python 3.8.15, torch 1.8.1+cpu,
-scikit-learn 0.24.2, numpy 1.20.3, scipy 1.6.3, pandas 1.2.5, lifelines 0.26.0 (`experiments/reference_env/reference_config.json`).
-Other platforms or library versions give slightly different AUCs (for example 0.788 instead of 0.798 on Windows), so compare
-numbers only within one environment.
-
-```bash
-bash experiments/reference_env/setup_ref_env.sh                       # installs Python 3.8.15 + packages into ./.env/py38
-bash experiments/reference_env/run_ref.sh experiments/reference_env/verify_ref_env.py
-```
-
-The check must print `DyAM Rad+IHC-A+Gen+PDL1 = 0.798256` (the original publication reports 0.798169; the difference is one
-patient pair). Set `PY38_HOME` to use an environment installed elsewhere.
-
-Training settings: 125 epochs, learning rate 0.01, alpha 0.001, beta 0, `KFold(10, shuffle=True, random_state=0)`, seed 42,
-patients in their natural file order, discovery cohort n = 247 (62 responders).
 
 ## Reproducing the results from the command line
 

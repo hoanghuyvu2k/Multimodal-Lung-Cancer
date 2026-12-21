@@ -272,7 +272,7 @@ def main():
         print(tex)
     else:
         OUT_TEX.write_text(tex, encoding='utf-8')
-        print(f'\nDA GHI: {OUT_TEX}')
+        print(f'\nWROTE: {OUT_TEX}')
 
 
 if __name__ == '__main__':
