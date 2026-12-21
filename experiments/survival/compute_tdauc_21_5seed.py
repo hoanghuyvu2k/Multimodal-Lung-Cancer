@@ -1,5 +1,5 @@
 """tdAUC (Uno, 6/12/18 months) per seed for the 21 combinations, 5 seeds. In a Python with scikit-survival:
-  python  # needs scikit-survival experiments/survival/compute_tdauc_21_5seed.py
+  .env/sksurv/python/bin/python3.12 experiments/survival/compute_tdauc_21_5seed.py   (scikit-survival; setup_sksurv_env.sh)
 Output: experiments/results/ref/multi21/tdauc_21_5seed.json  ({"<idx>__<model>": {"6": [5 seeds], "12": [...], "18": [...]}})"""
 import glob
 import json

@@ -6,7 +6,7 @@ attention_gate_enabled=False for single sources, ctx.rad_filters (l1_strength 0.
 NLP: replaces Labs (or is added to the base) with cnl_nlp (MiniLM 384-d, no_scale).
 
     run_ref.sh experiments/reference_env/run_all21_ref.py --part=0/4
-Output: experiments/results/ref_all21_part{i}.json (saved incrementally, can resume).
+Output: experiments/results/ref_all21_part{i}.json (saved incrementally; a rerun resumes, unless --fresh is given).
 """
 import json
 import sys
@@ -58,7 +58,7 @@ def main():
     part = next((a.split("=")[1] for a in sys.argv if a.startswith("--part=")), "0/1")
     i, n = (int(x) for x in part.split("/"))
     f = OUT / f"ref_all21_part{i}.json"
-    done = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    done = json.loads(f.read_text(encoding="utf-8")) if f.exists() and "--fresh" not in sys.argv else {}   # --fresh: ignore earlier output
     print("ENV", ENV, flush=True)
     ctx = load_all()
     add_nlp_modality(ctx)

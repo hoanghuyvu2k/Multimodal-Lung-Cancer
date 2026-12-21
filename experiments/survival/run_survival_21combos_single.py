@@ -31,7 +31,7 @@ def main():
     part = next((a.split("=")[1] for a in sys.argv if a.startswith("--part=")), "0/1")
     i, n = (int(x) for x in part.split("/"))
     f = OUT / f"surv_part{i}.json"
-    done = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    done = json.loads(f.read_text(encoding="utf-8")) if f.exists() and "--fresh" not in sys.argv else {}   # --fresh: ignore earlier output
     ctx = load_all(); add_nlp_modality(ctx)
     clin = V.load_clinical()
     for k, (label, mods, ftype) in enumerate(PAPER_COMBOS):

@@ -1,5 +1,5 @@
 """tdAUC (Uno, 6/12/18 months) for the scores of the 21 combinations on one partition. Run in a Python with scikit-survival:
-  python  # needs scikit-survival experiments/survival/compute_tdauc_21_single.py
+  .env/sksurv/python/bin/python3.12 experiments/survival/compute_tdauc_21_single.py   (scikit-survival; setup_sksurv_env.sh)
 Output: experiments/results/ref/single21/tdauc_21.json"""
 import glob
 import json

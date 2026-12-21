@@ -11,15 +11,15 @@ sentence transformer (`all-MiniLM-L6-v2`, 384 dimensions). The four models compa
 
 ## Getting started
 
-Everything needed is in the repository, including the data (about 70 MB). There are two Python environments:
+Everything needed is in the repository, including the data (about 70 MB). There are three Python environments:
 
 | Environment | Used for | Install |
 |---|---|---|
-| **Analysis** (any OS, Python >= 3.9) | the notebook, statistics, tables and figures | `pip install -r requirements.txt` |
-| **Reference** (Linux or WSL2, Python 3.8.15) | every training run, so that the AUCs match the thesis exactly | `bash experiments/reference_env/setup_ref_env.sh` |
+| **Reference** (Linux or WSL2, Python 3.8.15) | every training run and the notebook (Jupyter kernel "Python 3.8 (reference)") | `bash experiments/reference_env/setup_ref_env.sh` |
+| **Survival AUC** (Linux or WSL2, Python 3.12) | the time-dependent AUC (scikit-survival), called by the notebook | built by the same script (`setup_sksurv_env.sh`) |
+| **Analysis** (any OS, Python >= 3.9, optional) | the table and figure scripts alone, without training | `pip install -r requirements.txt` |
 
-Both were tested on a fresh clone. The analysis environment was tested with Python 3.13 on Windows. The reference
-environment was tested in WSL2 Ubuntu 22.04; it needs about 1.1 GB of disk space and about 6 minutes to install.
+The reference environment was tested in WSL2 Ubuntu 22.04; with the survival environment it needs about 1.6 GB of disk space.
 
 ### 1. Clone
 
@@ -28,30 +28,36 @@ git clone https://github.com/hoanghuyvu2k/Multimodal-Lung-Cancer.git
 cd Multimodal-Lung-Cancer
 ```
 
-### 2. Analysis environment and the notebook (no training, about 4 minutes)
+### 2. Notebook: `reproduce_thesis.ipynb`
+
+The notebook reruns the pipeline of the paper in three parts:
+
+1. **Experiments**: every training run and statistical test, in the order of the paper (main text, then the supplement).
+   Each step names the tables and figures it feeds, for example "Supplementary Table S15".
+2. **Tables**: runs the table scripts and prints Tables 1-7 and Supplementary Tables S1-S17.
+3. **Figures**: runs the figure scripts and shows Figures 1-6 and Supplementary Figures S1-S7.
+
+Install the environments (step 3 below), open the notebook in Jupyter or VS Code, select the kernel
+**Python 3.8 (reference)** and run all cells. Part 1 takes about 6 hours on 12 CPU cores with `PARALLEL = 3`. To run it without opening Jupyter (with
+any Python that has Jupyter installed):
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate              # Windows: .venv\Scripts\activate
-python -m pip install -r requirements.txt
-jupyter notebook reproduce_thesis.ipynb
+jupyter nbconvert --to notebook --execute reproduce_thesis.ipynb --output reproduce_thesis_run.ipynb \
+    --ExecutePreprocessor.kernel_name=noam-ref-py38 --ExecutePreprocessor.timeout=-1
 ```
 
-Run all cells. The notebook rebuilds every statistic, table and figure of the thesis from the stored training outputs in
-`experiments/results/`. The tables are written to `paper_1seed/tables/` and the figures to `paper_1seed/figures/` and
-`paper_1seed/supplementary/figures/`. Figures are shown inline only when `pdftocairo` (poppler) is on the PATH. To run it without
-opening Jupyter, use `jupyter nbconvert --to notebook --execute reproduce_thesis.ipynb --output reproduce_thesis_run.ipynb`.
-
-Two stored files, `experiments/results/ref/single/perfold_stats.json` and `seed5_tests.json`, are rewritten by the notebook. Their
-fold-level signed-rank p values depend on the scipy version; the thesis does not use them. Restore the stored versions with
-`git checkout experiments/results`.
+`PARALLEL` in the first code cell (default 1, or the environment variable `PARALLEL`) is the number of training processes run
+at the same time; each uses 4 CPU threads and about 1 GB of memory. `RUN_EXPERIMENTS` in the first code cell: `True` runs every experiment; `False` skips the training, prints the results of
+each step from the outputs in `experiments/results/` and builds the tables and figures from them (a few minutes). Part 1 overwrites those outputs; `git diff experiments/results` shows
+what changed and `git checkout experiments/results` restores them.
 
 ### 3. Reference environment (needed only for training)
 
 On Linux, from the repository folder:
 
 ```bash
-bash experiments/reference_env/setup_ref_env.sh      # Python 3.8.15 + the exact package versions, installed into ./.env/py38
+bash experiments/reference_env/setup_ref_env.sh      # Python 3.8.15 + the exact package versions (./.env/py38), the Jupyter
+                                                     # kernel and the scikit-survival environment (./.env/sksurv)
 bash experiments/reference_env/run_ref.sh experiments/reference_env/verify_ref_env.py
 ```
 
@@ -69,11 +75,8 @@ The check trains one model (about 30 seconds) and must print
    ```
 
 3. In Git Bash, add `MSYS_NO_PATHCONV=1` in front of the command.
-4. To let the notebook run training, set `REF_RUN` before starting Jupyter:
-
-   ```bat
-   set REF_RUN=wsl -d Ubuntu-22.04 -- bash experiments/reference_env/run_ref.sh
-   ```
+4. Run from WSL, `setup_ref_env.sh` also registers the kernel for Jupyter and VS Code on Windows; the kernel starts the
+   reference Python inside WSL.
 
 **Why a fixed environment.** All results were produced with Python 3.8.15, torch 1.8.1+cpu, scikit-learn 0.24.2, numpy 1.20.3,
 scipy 1.6.3, pandas 1.2.5 and lifelines 0.26.0 on Linux. The exact versions are listed in
@@ -177,7 +180,7 @@ why the radiomics modalities come first; `train.py` builds the filters for any o
 ## Repository layout
 
 ```
-reproduce_thesis.ipynb       notebook that reruns every experiment, table and figure of the thesis
+reproduce_thesis.ipynb       notebook that reruns the experiments, tables and figures of the paper
 train.py                     train and evaluate one model on one configuration (see "Training a model")
 requirements.txt             packages of the analysis environment
 lung_helpers.py              DyAM / DyAM-OvO models, training (10-fold CV), evaluation (AUC, C-index, Cox, KM)
@@ -287,8 +290,8 @@ publication when using them and follow the Synapse terms of use; do not attempt 
 
 ## Reproducing the results from the command line
 
-The notebook runs the same commands. Training runs (reference environment; each writes to `experiments/results/`). The stored
-outputs are already included, so this step can be skipped to rebuild only the tables and figures.
+The notebook runs the same commands. Training runs (reference environment; each writes to `experiments/results/`; the outputs
+are included, so this step can be skipped to rebuild only the tables and figures):
 
 ```bash
 R="bash experiments/reference_env/run_ref.sh"
@@ -300,15 +303,23 @@ $R experiments/survival/run_survival_21combos_5seed.py --part=0/3     # five fur
 $R experiments/survival/surv_pvalues_single21.py
 $R experiments/survival/bm1_single_survival_ref.py
 $R experiments/reference_env/run_paper_ref.py surv
-$R experiments/reference_env/run_paper_ref.py order t1                # source order
+$R experiments/reference_env/run_single_partition_ref.py --alt-order  # alternative source order
 $R experiments/context_test/run_context_ref.py                        # clinical sentence against controls
 $R experiments/attn_concentration/run_attn_ref.py                     # attention-weight spread
 $R experiments/reference_env/count_rad_features_ref.py
 ```
 
-Steps that need packages outside the reference environment (run with a recent Python): `scikit-survival` for the time-dependent
-AUC (`experiments/survival/compute_tdauc_21_single.py`, `compute_tdauc_single.py`, `compute_tdauc_bm1_single.py`),
-`sentence-transformers` for `experiments/context_test/make_context.py` and `transformers` for
+Time-dependent AUC (survival environment):
+
+```bash
+S=.env/sksurv/python/bin/python3.12
+$S experiments/survival/compute_tdauc_21_single.py
+$S experiments/survival/compute_tdauc_single.py
+$S experiments/survival/compute_tdauc_bm1_single.py
+$S experiments/survival/compute_tdauc.py
+```
+
+Steps that need other packages: `sentence-transformers` for `experiments/context_test/make_context.py` and `transformers` for
 `experiments/reference_env/make_bioclin_cache.py`. Their outputs are included.
 
 Statistics, tables and figures (any Python >= 3.8 with numpy, pandas, scipy, scikit-learn, lifelines, matplotlib, seaborn,

@@ -272,7 +272,7 @@ def main():
         print(tex)
     else:
         OUT_TEX.write_text(tex, encoding='utf-8')
-        print(f'\nWROTE: {OUT_TEX}')
+        print(f'\nWROTE: paper_1seed/tables/{OUT_TEX.name}')
 
 
 if __name__ == '__main__':

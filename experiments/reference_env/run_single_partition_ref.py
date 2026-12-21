@@ -6,7 +6,10 @@
   2) BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, NLP+DyAM, NLP+OvO}: AUC + DeLong CI, scores saved.
 
     run_ref.sh experiments/reference_env/run_single_partition_ref.py
+    run_ref.sh experiments/reference_env/run_single_partition_ref.py --alt-order   # part 1 only, sources ordered radiomics,
+                                                                                # genomics, PD-L1, pathology, clinical
 Output: experiments/results/ref/single/{single_partition.json, scores/*.csv}
+        --alt-order: experiments/results/ref/single/{single_partition_altorder.json, scores_altorder/*.csv}
 """
 import json
 import sys
@@ -41,6 +44,10 @@ def add_bio(ctx, name="cnl_bioclin"):
 
 
 def main():
+    alt = "--alt-order" in sys.argv
+    name_json = "single_partition_altorder.json" if alt else "single_partition.json"
+    scores = OUT / ("scores_altorder" if alt else "scores")
+    scores.mkdir(parents=True, exist_ok=True)
     ctx = load_all()
     add_nlp_modality(ctx)
     add_pca16(ctx, "cnl_nlp", "cnl_nlp_pca16")
@@ -56,7 +63,7 @@ def main():
         for name, extra, no_scale in VARIANTS:
             if (arm, name) not in V.PAPER_AUC:
                 continue
-            mods = RADM + BASE_ORD[arm] + extra
+            mods = (V.BASE + [arm_mod] + extra) if alt else (RADM + BASE_ORD[arm] + extra)
             data, mask, labels = get_training_data(mods, ctx.modality_dict, ctx.modality_MASK, ctx.df_outcomes)
             params = dict(B.MODEL_PARAMS)
             params["no_scale"] = [mods.index(m) for m in no_scale if m in mods]
@@ -70,9 +77,12 @@ def main():
             r = {"auc": float(auc), "auc_ci": [float(ci[0]), float(ci[1])], "cindex": float(compute_cindex(summ, clin)), "cox_hr": hr,
                  "km_chi2": V.km_chi2(summ, clin)}
             res["clinical_variants"][f"{arm}__{slug(name)}"] = r
-            summ[["label", "score"]].to_csv(OUT / "scores" / f"{arm}__{slug(name)}.csv")
+            summ[["label", "score"]].to_csv(scores / f"{arm}__{slug(name)}.csv")
             print(f"[single] {arm} {name}: AUC {auc:.4f} C {r['cindex']:.3f} HR {hr:.2f} KM {r['km_chi2']:.1f}", flush=True)
-            (OUT / "single_partition.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+            (OUT / name_json).write_text(json.dumps(res, indent=1), encoding="utf-8")
+    if alt:
+        print("DONE")
+        return
 
     mods0, ftype = next((m, f) for lb, m, f in PAPER_COMBOS if lb == "Rad+IHC-G+Gen+PDL1")
     base = [m for m in mods0 if m != "cnl_dem_labs"]

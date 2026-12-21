@@ -62,6 +62,14 @@ TERMS = [
     ("OvO+NLP", "NOAM"),
     ("DyAM+NLP", "DyAM-NLP"),
     ("NLP raw", "clinical embedding"),
+    # final wording of the paper tables (2026-12)
+    ("Clinical source: NLP encoding", "Clinical source: the clinical embedding"),
+    ("comparison of the NLP encoding with the clinical variables of the main text: whether the NLP encoding adds",
+     "comparison of the clinical embedding with the clinical variables of the main text: whether the clinical embedding adds"),
+    ("domain-specific encoder (Supplementary Note~S2) improves", "domain-specific encoder (Bio\\_ClinicalBERT, above) improves"),
+    ("\\begin{tabular}{@{}rlcrrrrccc@{}}", "\\begin{tabular}{@{}rlcccccccc@{}}"),
+    ("& $p$ (DyAM-OvO vs DyAM) & $p$ (embedding vs variables) & $p$ (NOAM vs DyAM) \\\\",
+     "& \\shortstack{$p$, DyAM-OvO\\\\vs DyAM} & \\shortstack{$p$, embedding\\\\vs variables} & \\shortstack{$p$, NOAM\\\\vs DyAM} \\\\"),
 ]
 _OVO_CELL = re.compile(r"(&\s*)OvO(\s*&)")
 
