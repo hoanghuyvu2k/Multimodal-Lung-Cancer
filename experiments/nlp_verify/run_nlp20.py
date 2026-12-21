@@ -1,4 +1,4 @@
-"""Pha 2 — 6 tổ hợp k >= 5 x {DyAM, OvO} + NLP x 20 seed, lưu điểm từng bệnh nhân ở results/ovo_proof/nlp20_{model}__{slug}.csv.
+"""Phase 2: 6 combinations with k >= 5 x {DyAM, OvO} + NLP x 20 seeds; per-patient scores saved to results/ovo_proof/nlp20_{model}__{slug}.csv.
 
     PYTHONIOENCODING=utf-8 python experiments/nlp_verify/run_nlp20.py dyam
     PYTHONIOENCODING=utf-8 python experiments/nlp_verify/run_nlp20.py ovo
@@ -51,7 +51,7 @@ def main():
             df[f"seed_{seed}"] = pd.Series(summ["score"].astype(float).values, index=summ.index)
             df.to_csv(f)
         print(f"[nlp20_{name}] {label}: {sum(c.startswith('seed_') for c in df.columns)}/20 seed", flush=True)
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

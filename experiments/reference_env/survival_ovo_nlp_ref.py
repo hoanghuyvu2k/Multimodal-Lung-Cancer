@@ -1,9 +1,9 @@
-"""Sống còn cho BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, DyAM+NLP, OvO+NLP}, 5 seed (hoán vị nhãn như harness chuẩn), ref-linux-py38.
+"""Survival for BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, DyAM+NLP, OvO+NLP}, 5 seeds (label permutation as in the standard harness), ref-linux-py38.
 
     run_ref.sh experiments/reference_env/survival_ovo_nlp_ref.py
-Điểm: experiments/results/ref/bm1_surv_scores/<model>.csv ; kết quả: experiments/results/ref/survival_ovo_nlp.json
-Chỉ số: C-index, log HR/1SD (z-score, hiệu chỉnh age, ecog, albumin, dnlr, liver_mets), KM chi2 (trung vị) từng seed; hiệu ghép cặp;
-bootstrap bệnh nhân ghép cặp trên điểm ensemble; LRT thêm điểm.
+Scores: experiments/results/ref/bm1_surv_scores/<model>.csv ; output: experiments/results/ref/survival_ovo_nlp.json
+Metrics: C-index, log HR/1SD (z-score, adjusted for age, ecog, albumin, dnlr, liver_mets), KM chi2 (median) per seed; paired differences;
+paired patient bootstrap on the ensemble score; LRT for the added score.
 """
 import json
 import sys
@@ -78,7 +78,7 @@ def main():
             d = np.array(res["per_seed"][a][m]) - np.array(res["per_seed"][b][m])
             r[m] = {"mean": round(float(d.mean()), 4), "sd": round(float(d.std(ddof=1)), 4), "n_pos": int((d > 0).sum())}
         res["paired"][f"{a}-{b}"] = r
-        # bootstrap ghép cặp trên ensemble
+        # paired bootstrap on the ensemble
         ea, eb = sc[a].apply(z).mean(axis=1), sc[b].apply(z).mean(axis=1)
         idx = ea.index; rng = np.random.default_rng(0); dc, dh = [], []
         for _ in range(1000):
@@ -100,7 +100,7 @@ def main():
         res["lrt"][f"add_{a}_to_{b}"] = {"LR": round(float(lr), 3), "p": round(float(stats.chi2.sf(lr, 1)), 4), "corr": round(float(np.corrcoef(d["a"], d["b"])[0, 1]), 3)}
         print("[pair]", a, b, r, res["boot"][f"{a}-{b}"], res["lrt"][f"add_{a}_to_{b}"], flush=True)
     (RES / "survival_ovo_nlp.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

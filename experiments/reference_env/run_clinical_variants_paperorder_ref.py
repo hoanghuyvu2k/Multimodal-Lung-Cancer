@@ -1,10 +1,10 @@
-"""[order-fix] Một phân hoạch (giao thức gốc: seed 42, thứ tự bệnh nhân tự nhiên) trong ref-linux-py38, cho bản bài 1-phân-hoạch.
+"""[order-fix] One partition (original protocol: seed 42, natural patient order) in ref-linux-py38, for the single-partition paper.
 
-  1) 11 biến thể lâm sàng (nhánh IHC-A: 7, IHC-G: 4) bằng DyAM `train`, bộ lọc ctx.rad_filters: AUC (+DeLong CI), C-index, Cox HR, KM chi2 (trung vị).
-  2) BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, NLP+DyAM, NLP+OvO}: AUC + DeLong CI, lưu điểm.
+  1) 11 clinical variants (IHC-A arm: 7, IHC-G arm: 4) with DyAM `train`, filter ctx.rad_filters: AUC (+DeLong CI), C-index, Cox HR, KM chi2 (median).
+  2) BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, NLP+DyAM, NLP+OvO}: AUC + DeLong CI, scores saved.
 
     run_ref.sh experiments/reference_env/run_single_partition_ref.py
-Kết quả: experiments/results/ref/single/{single_partition.json, scores/*.csv}
+Output: experiments/results/ref/single/{single_partition.json, scores/*.csv}
 """
 import json
 import sys
@@ -73,7 +73,7 @@ def main():
             summ[["label", "score"]].to_csv(OUT / "scores" / f"{arm}__{slug(name)}.csv")
             print(f"[order-fix] {arm} {name}: AUC {auc:.4f} C {r['cindex']:.3f} HR {hr:.2f} KM {r['km_chi2']:.1f}", flush=True)
             (OUT / "clinical_variants_paperorder.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

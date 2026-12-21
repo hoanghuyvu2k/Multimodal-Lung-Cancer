@@ -1,15 +1,15 @@
-"""Tái lập Bảng 5 & 6 của bài báo: 7 biến thể encoding lâm sàng x 2 nhánh IHC.
+"""Reproduce Tables 5 & 6 of the earlier paper draft: 7 clinical encoding variants x 2 IHC arms.
 
-Bảng 5/6 không có script sinh trong repo (notebook gốc không chứa cell NLP nào —
-đã quét cả 66 cell), nguồn duy nhất là document/nlp-model/nlp-ket-qua.md.
-Script này dựng lại chúng để kiểm chứng.
+Tables 5/6 had no generating script in the repo (the original notebook has no NLP cell;
+all 66 cells were checked); the only source was an internal results note.
+This script rebuilds them for verification.
 
-Config lấy từ cell 13 notebook (trùng survival_analysis_nlp.py):
+Config taken from notebook cell 13 (same as survival_analysis_nlp.py):
     epochs=125, lr=0.01, alpha=0.001, beta=0.0, cross_modality_enabled=False
     rad filter l1_strength=0.1 cho PC/PL/LN, folds=10, DyAM (train)
 
-Chạy từ code/:  PYTHONPATH=. PYTHONIOENCODING=utf-8 python experiments/nlp_verify/verify_nlp_variants.py
-Kết quả:        experiments/results/verify_nlp_variants.json
+Run from code/:  PYTHONPATH=. PYTHONIOENCODING=utf-8 python experiments/nlp_verify/verify_nlp_variants.py
+Output:          experiments/results/verify_nlp_variants.json
                 experiments/results/scores/verify_<arm>_<slug>.csv
 """
 import sys
@@ -36,7 +36,7 @@ BASE = ["rad_lesion_pc", "rad_lesion_pl", "rad_lesion_ln",
         "gen_driver_mut_amp", "cnl_pdl1_score"]
 ARMS = {"IHC-A": "path_ihc_pdl1", "IHC-G": "path_ihc_glcm"}
 
-# (tên biến thể, modality thêm vào, modality cần no_scale)
+# (variant name, added modality, modalities that need no_scale)
 VARIANTS = [
     ("No clinical",           [],                                  []),
     ("+ Labs",                ["cnl_dem_labs"],                    []),
@@ -47,7 +47,7 @@ VARIANTS = [
     ("+ BioClinBERT-PCA16",   ["cnl_bioclin_pca16"],               ["cnl_bioclin_pca16"]),
 ]
 
-# Số trong bài báo để đối chiếu tự động (Bảng 5 / Bảng 6)
+# Numbers in the draft, for automatic comparison (Table 5 / Table 6)
 PAPER = {
     ("IHC-A", "No clinical"):         (0.764, "[0.695-0.833]"),
     ("IHC-A", "+ Labs"):              (0.768, "[0.700-0.837]"),
@@ -71,10 +71,10 @@ def slug(s):
 
 
 def add_pca16(ctx, src, name):
-    """PCA 16 chiều fit trên TOÀN BỘ cohort — đúng như pipeline gốc.
+    """16-dim PCA fitted on the WHOLE cohort, exactly as in the original pipeline.
 
-    Lưu ý (rủi ro R1 trong kế hoạch kiểm chứng): fit trước khi chia fold là rò rỉ
-    dữ liệu nhẹ; giữ nguyên ở đây vì mục tiêu là tái lập đúng số cũ.
+    Note (risk R1 in the verification plan): fitting before the fold split is a mild
+    leak; it is kept here because the goal is to reproduce the old numbers exactly.
     """
     emb = ctx.modality_dict[src]
     present = emb.dropna(how="all")
@@ -87,7 +87,7 @@ def add_pca16(ctx, src, name):
 
 
 def add_bioclinbert(ctx, name="cnl_bioclin"):
-    """Bio_ClinicalBERT 768-dim, prompt v2 (đúng như bản gốc), mean pooling."""
+    """Bio_ClinicalBERT 768-dim, prompt v2 (as in the original), mean pooling."""
     from clinical_nlp_embedding import prepare_clinical_bert_modality
     labs = ctx.modality_dict["cnl_dem_labs"]
     present = ctx.modality_MASK.loc[labs.index, "cnl_dem_labs"].values.astype(bool)
@@ -111,35 +111,35 @@ def run_variant(ctx, arm_mod, extra, no_scale_names):
 
 def main():
     ctx = load_all()
-    n_nlp = add_nlp_modality(ctx)                      # cnl_nlp, 384-dim từ cache
+    n_nlp = add_nlp_modality(ctx)                      # cnl_nlp, 384-dim from the cache
     add_pca16(ctx, "cnl_nlp", "cnl_nlp_pca16")
     add_bioclinbert(ctx)                               # cnl_bioclin, 768-dim
     add_pca16(ctx, "cnl_bioclin", "cnl_bioclin_pca16")
-    print(f"NLP modality: {n_nlp} bệnh nhân | đã tạo cnl_nlp_pca16, cnl_bioclin_pca16\n")
+    print(f"NLP modality: {n_nlp} patients | created cnl_nlp_pca16, cnl_bioclin_pca16\n")
 
     SCORE_DIR.mkdir(parents=True, exist_ok=True)
     payload = {"config": {**MODEL_PARAMS, "folds": FOLDS, "model": "train (DyAM)",
                           "rad_filter": "l1_strength=0.1 PC/PL/LN"},
                "arms": {}}
 
-    hdr = f"{'arm':<7}{'variant':<22}{'AUC':>8}{'95% CI':>20}{'bài báo':>10}{'lệch':>9}"
+    hdr = f"{'arm':<7}{'variant':<22}{'AUC':>8}{'95% CI':>20}{'draft':>10}{'diff':>9}"
     print(hdr); print("-" * len(hdr))
     for arm, arm_mod in ARMS.items():
         payload["arms"][arm] = {}
         for name, extra, no_scale in VARIANTS:
             if (arm, name) not in PAPER and arm == "IHC-G":
-                continue                                # Bảng 6 chỉ có 4 biến thể
+                continue                                # Table 6 has only 4 variants
             auc, ci, summ = run_variant(ctx, arm_mod, extra, no_scale)
             summ.to_csv(SCORE_DIR / f"verify_{slug(arm)}_{slug(name)}.csv")
             ref = PAPER.get((arm, name), (None, ""))[0]
             diff = "" if ref is None else f"{auc - ref:+.4f}"
-            flag = "" if ref is None or abs(auc - ref) <= 0.005 else "  <-- LỆCH"
+            flag = "" if ref is None or abs(auc - ref) <= 0.005 else "  <-- MISMATCH"
             payload["arms"][arm][name] = {"auc": auc, "ci": ci, "paper": ref,
                                           "diff": None if ref is None else auc - ref}
             print(f"{arm:<7}{name:<22}{auc:>8.4f}{f'[{ci[0]:.3f}-{ci[1]:.3f}]':>20}"
                   f"{'' if ref is None else f'{ref:.3f}':>10}{diff:>9}{flag}", flush=True)
             save_result("verify_nlp_variants", payload)
-    print("\nXONG — kết quả ở experiments/results/verify_nlp_variants.json")
+    print("\nDONE. Results in experiments/results/verify_nlp_variants.json")
 
 
 if __name__ == "__main__":

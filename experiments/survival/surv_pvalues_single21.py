@@ -59,7 +59,7 @@ def main():
             print(f"{k:>2} {label:<26}{m:<9} HR {e['cox_hr']:.2f} ({e['cox_lo']:.2f}-{e['cox_hi']:.2f}) p {e['cox_p']:.2g} | "
                   f"unpen HR {e['cox0_hr']:.2f} p {e['cox0_p']:.2g} | KM {e['km_chi2']:.1f} p {e['km_p']:.2g}", flush=True)
     OUT.write_text(json.dumps(res, indent=1), encoding="utf-8")
-    print("XONG", len(res))
+    print("DONE", len(res))
 
 
 if __name__ == "__main__":

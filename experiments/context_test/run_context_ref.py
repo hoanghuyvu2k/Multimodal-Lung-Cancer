@@ -1,9 +1,9 @@
-"""Thí nghiệm ngữ cảnh của mã hoá NLP (2026-12-19). Chạy trong ref-linux-py38 qua run_ref.sh.
-Nguồn lâm sàng: labs13 | sentence | keyval | values | randproj (xem make_context.py), x DyAM, OvO,
-x cấu hình có nguồn lâm sàng (20, 21) + nguồn lâm sàng đứng riêng (chỉ DyAM).
-single = seed 42, thứ tự tự nhiên; multi = 5 seed hoán vị nhãn (như run_clin16_ref.py).
-Tiêu chí đặt trước: ủng hộ "nhờ ngữ cảnh" nếu sentence > values VÀ sentence > randproj ở >= 3/4 ô (cfg x model, TB 5 seed)
-và bootstrap 95% (single) của sentence - values hoặc sentence - randproj loại 0 ở >= 2/4 ô."""
+"""Context experiment for the NLP encoding (2026-12-19). Runs in ref-linux-py38 via run_ref.sh.
+Clinical sources: labs13 | sentence | keyval | values | randproj (see make_context.py), x DyAM, OvO,
+x the configurations with a clinical source (20, 21) + the clinical source alone (DyAM only).
+single = seed 42, natural order; multi = 5 seeds with label permutation (as in run_clin16_ref.py).
+Prespecified criterion: supports "thanks to context" if sentence > values AND sentence > randproj in >= 3/4 cells (cfg x model, mean of 5 seeds)
+and the 95% bootstrap (single) of sentence - values or sentence - randproj excludes 0 in >= 2/4 cells."""
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -82,4 +82,4 @@ for key in [k for k in res if k.endswith("|sentence")]:
                     "seeds_pos": int(sum(x > z for x, z in zip(res[key]["seeds"], res[pre + other]["seeds"])))}
         print(f"DELTA {key:45s} - {other:9s} single {r[other]['delta_single']:+.4f} CI95 [{r[other]['ci95'][0]:+.4f}, {r[other]['ci95'][1]:+.4f}]  mean5 {r[other]['delta_mean5']:+.4f}  seeds+ {r[other]['seeds_pos']}/5", flush=True)
 json.dump(res, open(OUT / "results.json", "w"), indent=1)
-print("XONG")
+print("DONE")

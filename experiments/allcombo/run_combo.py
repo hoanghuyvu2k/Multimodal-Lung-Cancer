@@ -1,11 +1,11 @@
-"""uniform_avg vs DyAM(original) trên MỌI tổ hợp >=2 nguồn dữ liệu.
+"""uniform_avg vs DyAM (original) on EVERY combination of >=2 data sources.
 
-5 domain (Rad đặt đầu để ctx.rad_filters khớp vị trí pc/pl/ln). Inject combo vào B.BENCHMARKS rồi
-dùng nguyên run_repeated_cv (seed-permutation, xử lý score) — không sửa lung_helpers.py.
+5 domains (Rad first so that ctx.rad_filters matches the pc/pl/ln positions). The combo is injected into B.BENCHMARKS and
+run_repeated_cv is used unchanged (seed permutation, score handling); lung_helpers.py is not edited.
 
 CLI: python -m experiments.allcombo.run_combo <k|reproduce>
-  reproduce -> chạy combo DG(=BM4) đối chiếu locked
-  2|3|4|5   -> chạy mọi combo có k domain, append results/allcombo.json + scores
+  reproduce -> run combo DG (=BM4) and compare with the locked result
+  2|3|4|5   -> run every combo with k domains, append to results/allcombo.json + scores
 """
 
 import itertools
@@ -24,10 +24,10 @@ from common import benchmarks as B                              # noqa: E402
 
 def train(modality_list_in, modality_mask, outcomes, l1_dfs_filter,
           model_params, folds=10, seed=42):
-    """DyAM (MultiModalDynamicModel) — sao y vòng fold của lung_helpers.train (cùng KFold
-    random_state=0, cùng model/filter) NHƯNG thêm guard 0-feature như uniform_avg để công bằng
-    (uniform_avg skip fold khi modality bị L1 về 0; train() gốc thì crash). Combo không filter
-    -> trùng khít train() gốc (đã kiểm: DG=BM4 khớp 0.7072)."""
+    """DyAM (MultiModalDynamicModel): a copy of the fold loop of lung_helpers.train (same KFold
+    random_state=0, same model/filter) BUT with the 0-feature guard of uniform_avg, for fairness
+    (uniform_avg skips a fold when L1 shrinks a modality to 0 features; the original train() crashes). Combos without a filter
+    -> identical to the original train() (checked: DG=BM4 matches 0.7072)."""
     set_global_seed(seed)
     d = {}
     kf = KFold(n_splits=folds, random_state=0, shuffle=True)
@@ -58,7 +58,7 @@ try:
 except ImportError:  # pragma: no cover
     load_result = None
 
-# order cố định, Rad đầu tiên
+# fixed order, Rad first
 DOMAINS = {
     "R": ("Rad", ["rad_lesion_pc", "rad_lesion_pl", "rad_lesion_ln"]),
     "P": ("Path", ["path_ihc_glcm"]),
@@ -67,12 +67,12 @@ DOMAINS = {
     "L": ("Labs", ["cnl_dem_labs"]),
 }
 ORDER = ["R", "P", "G", "D", "L"]
-# combo trùng benchmark khoá (để đối chiếu)
+# combo identical to a locked benchmark (for comparison)
 LOCKED = {"RG": "BM3", "DG": "BM4", "RPGD": "BM1", "RPGDL": "BM2"}
 
 
 def combos_of_k(k):
-    """Trả list mã combo (chuỗi ký hiệu theo ORDER) có k domain."""
+    """Return the list of combo codes (symbol strings in ORDER) with k domains."""
     out = []
     for combo in itertools.combinations(ORDER, k):
         out.append("".join(sorted(combo, key=ORDER.index)))
@@ -80,7 +80,7 @@ def combos_of_k(k):
 
 
 def inject_benchmark(code):
-    """Đưa combo vào B.BENCHMARKS với modality Rad-first; trả key."""
+    """Put the combo into B.BENCHMARKS with Rad-first modalities; return its key."""
     mods = []
     for c in code:
         mods.extend(DOMAINS[c][1])
@@ -129,7 +129,7 @@ def main():
         print(f"\nREPRODUCE DG(=BM4): uniform={u:.4f} (locked 0.7191) | "
               f"DyAM={d:.4f} (locked 0.7072)")
         ok = abs(u - 0.7191) < 0.005 and abs(d - 0.7072) < 0.005
-        print("  -> KHỚP, harness đúng" if ok else "  -> LỆCH, cần kiểm tra!")
+        print("  -> MATCH, harness is correct" if ok else "  -> MISMATCH, check!")
         return
 
     k = int(arg)

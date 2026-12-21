@@ -1,7 +1,7 @@
-"""Bản bài MỘT PHÂN HOẠCH: sinh các bảng từ kết quả một phân hoạch 10-fold (seed 42, thứ tự bệnh nhân tự nhiên = giao thức của bài gốc)
-chạy trong ref-linux-py38.   python make_tables_single.py   (từ paper_1seed/)
+"""SINGLE-PARTITION paper: build the tables from the results of one 10-fold partition (seed 42, natural patient order = the protocol of the original paper)
+run in ref-linux-py38.   python make_tables_single.py   (from paper_1seed/)
 
-Nguồn: experiments/results/ref_all21_part*.json (single_run), experiments/results/ref/single/{single_partition,tdauc_single}.json
+Sources: experiments/results/ref_all21_part*.json (single_run), experiments/results/ref/single/{single_partition,tdauc_single}.json
 """
 import glob
 import json

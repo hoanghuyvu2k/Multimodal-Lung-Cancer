@@ -1,12 +1,12 @@
-"""Một phân hoạch (giao thức gốc: seed 42, thứ tự bệnh nhân tự nhiên) trong ref-linux-py38, cho bản bài 1-phân-hoạch.
+"""One partition (original protocol: seed 42, natural patient order) in ref-linux-py38, for the single-partition paper.
 
-  Thứ tự nguồn = thứ tự của 21 tổ hợp (radiomics, pathology, genomics, PD-L1, lâm sàng). Thứ tự làm đổi khởi tạo trọng số nên đổi AUC;
-  đây là thứ tự đã tạo ra số liệu trong bài và luận văn (sửa 2026-11-29; bản trước dùng V.BASE và cho số khác).
-  1) 11 biến thể lâm sàng (nhánh IHC-A: 7, IHC-G: 4) bằng DyAM `train`, bộ lọc ctx.rad_filters: AUC (+DeLong CI), C-index, Cox HR, KM chi2 (trung vị).
-  2) BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, NLP+DyAM, NLP+OvO}: AUC + DeLong CI, lưu điểm.
+  Source order = the order of the 21 combinations (radiomics, pathology, genomics, PD-L1, clinical). The order changes the weight initialisation and therefore the AUC;
+  this is the order that produced the numbers in the paper and the thesis (fixed 2026-11-29; the earlier version used V.BASE and gave different numbers).
+  1) 11 clinical variants (IHC-A arm: 7, IHC-G arm: 4) with DyAM `train`, filter ctx.rad_filters: AUC (+DeLong CI), C-index, Cox HR, KM chi2 (median).
+  2) BM1 (Rad+IHC-G+Gen+PDL1) x {DyAM, OvO, NLP+DyAM, NLP+OvO}: AUC + DeLong CI, scores saved.
 
     run_ref.sh experiments/reference_env/run_single_partition_ref.py
-Kết quả: experiments/results/ref/single/{single_partition.json, scores/*.csv}
+Output: experiments/results/ref/single/{single_partition.json, scores/*.csv}
 """
 import json
 import sys
@@ -88,7 +88,7 @@ def main():
         summ[["label", "score"]].to_csv(OUT / "scores" / f"bm1_{nm}.csv")
         print(f"[single] BM1 {nm}: AUC {auc:.4f} [{ci[0]:.3f}, {ci[1]:.3f}]", flush=True)
         (OUT / "single_partition.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

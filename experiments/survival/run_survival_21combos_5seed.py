@@ -1,7 +1,7 @@
-"""Song con cho 21 to hop goc, 5 seed x 10-fold (hoan vi nhan nhu harness chuan), ref-linux-py38. +NLP chi chay cho 2 to hop co Labs.
+"""Survival for the 21 original combinations, 5 seeds x 10 folds (label permutation as in the standard harness), ref-linux-py38. +NLP is run only for the 2 combinations with Labs.
   run_ref.sh experiments/survival/run_survival_21combos_5seed.py --part=0/3
-Ra: experiments/results/ref/multi21/scores/<idx>__<model>.csv (cot seed_*), experiments/results/ref/multi21/surv_part<i>.json
-Moi seed: AUC, C-index, log HR/1SD (z-score, hieu chinh age, ecog, albumin, dnlr, liver_mets), KM chi2 (trung vi)."""
+Output: experiments/results/ref/multi21/scores/<idx>__<model>.csv (columns seed_*), experiments/results/ref/multi21/surv_part<i>.json
+Per seed: AUC, C-index, log HR/1SD (z-score, adjusted for age, ecog, albumin, dnlr, liver_mets), KM chi2 (median)."""
 import json
 import sys
 import warnings
@@ -78,7 +78,7 @@ def main():
         done[label] = e
         f.write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"[surv5] {k + 1} {label}: " + " | ".join(f"{v} auc {np.mean(x['auc']):.3f} C {np.mean(x['cindex']):.3f} logHR {np.mean(x['loghr']):.3f} KM {np.mean(x['km']):.1f}" for v, x in e.items() if v != "idx"), flush=True)
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

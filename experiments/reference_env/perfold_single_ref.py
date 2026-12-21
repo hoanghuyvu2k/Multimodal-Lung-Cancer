@@ -1,8 +1,8 @@
-"""AUC theo từng fold của MỘT phân hoạch (seed 42, thứ tự tự nhiên) từ điểm đã lưu — KHÔNG huấn luyện lại.
+"""Per-fold AUC of ONE partition (seed 42, natural order) from the saved scores; NO retraining.
 
-Dựng lại fold bằng đúng bộ chia của train(): KFold(10, shuffle=True, random_state=0) trên thứ tự bệnh nhân tự nhiên
-(labels của get_training_data).     run_ref.sh experiments/reference_env/perfold_single_ref.py
-Ra: experiments/results/ref/single/perfold_auc.json   {tên: {"folds": [10 AUC], "mean", "sd", "pooled"}}
+Rebuilds the folds with the exact splitter of train(): KFold(10, shuffle=True, random_state=0) on the natural patient order
+(labels of get_training_data).     run_ref.sh experiments/reference_env/perfold_single_ref.py
+Output: experiments/results/ref/single/perfold_auc.json   {name: {"folds": [10 AUC], "mean", "sd", "pooled"}}
 """
 import json
 import sys

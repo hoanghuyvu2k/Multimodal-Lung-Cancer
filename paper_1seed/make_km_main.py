@@ -1,5 +1,5 @@
-"""Hình cho bản bài MỘT PHÂN HOẠCH (seed 42, thứ tự tự nhiên; ref-linux-py38). Chạy từ paper_1seed/:  python make_figs_single.py
-Hình 3 do generate_fig3_demo.py (đọc cùng JSON). Ở đây: Hình 4 (KM), Hình 5, Hình S3 (bootstrap NLP raw − Labs), Hình S4 (scatter OvO vs DyAM)."""
+"""Figures for the SINGLE-PARTITION paper (seed 42, natural order; ref-linux-py38). Run from paper_1seed/:  python make_figs_single.py
+Figure 3 is made by generate_fig3_demo.py (reads the same JSON). Here: Figure 4 (KM), Figure 5, Figure S3 (bootstrap raw NLP − Labs), Figure S4 (OvO vs DyAM scatter)."""
 import glob
 import json
 import os

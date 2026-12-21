@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Kiểm tra tự động layout các hình sơ đồ của bài báo.
+"""Automatic layout check for the schematic figures of the paper.
 
-Chạy:  python paper_1seed/check_figures.py        (từ thư mục paper/ hoặc code/)
+Run:  python paper_1seed/check_figures.py        (from paper/ or code/)
 
-Bắt 3 loại lỗi mà mắt thường hay bỏ sót:
-  1. TEXT-OVERLAP : hai nhãn đè lên nhau (lỗi "díu chữ").
-  2. BOX-OVERFLOW : nhãn tràn ra ngoài ô/khung chứa nó.
-  3. FIG-OVERFLOW : nhãn tràn ra ngoài vùng vẽ của figure.
+Catches 3 kinds of error that are easy to miss by eye:
+  1. TEXT-OVERLAP : two labels overlap.
+  2. BOX-OVERFLOW : a label sticks out of the box that contains it.
+  3. FIG-OVERFLOW : a label sticks out of the figure area.
 
-Cách hoạt động: exec script vẽ hình (cắt bỏ phần savefig), rồi đo
-get_window_extent() thật của từng text artist sau khi render — không phải
-ước lượng theo số ký tự.
+How it works: exec the figure script (with savefig removed), then measure
+the real get_window_extent() of every text artist after rendering, not an
+estimate from the number of characters.
 """
 import sys
 from pathlib import Path
@@ -18,7 +18,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 
-# Console Windows mặc định cp1252 -> vỡ khi in tiếng Việt / tên nhãn unicode.
+# The Windows console defaults to cp1252 and breaks on non-ASCII labels.
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
@@ -33,18 +33,18 @@ FIG_SCRIPTS = [
 ]
 sys.path.insert(0, str(HERE))   # panel_label.py
 
-# Nhãn đè nhau dưới ngưỡng này coi như không đáng kể (đơn vị: tỉ lệ diện
-# tích chồng lấn so với nhãn nhỏ hơn).
+# Overlaps below this threshold are ignored (unit: overlap area as a fraction
+# of the smaller label).
 OVERLAP_TOL = 0.08
-EDGE_TOL = 0.04          # dung sai mép, đơn vị dữ liệu
+EDGE_TOL = 0.04          # edge tolerance, data units
 
 
 def load_axes(script_path):
-    """Exec script vẽ hình, trả về (fig, ax, tight) — bỏ phần savefig.
+    """Exec the figure script and return (fig, ax, tight), skipping savefig.
 
-    `tight` = script có lưu bằng bbox_inches='tight' hay không. Nếu có thì
-    chữ nằm ngoài xlim/ylim VẪN hiện đủ (khung được nới ra khi lưu), nên
-    không được coi là lỗi tràn.
+    `tight` = whether the script saves with bbox_inches='tight'. If it does,
+    text outside xlim/ylim is STILL fully shown (the canvas grows on save), so
+    it must not be counted as an overflow.
     """
     src = script_path.read_text(encoding='utf-8')
     tight = "bbox_inches='tight'" in src or 'bbox_inches="tight"' in src
@@ -78,7 +78,7 @@ def check(script_name):
 
     problems = []
 
-    # ── 1. chữ đè chữ ────────────────────────────────────────────────────
+    # ── 1. text overlapping text ─────────────────────────────────────────
     for i in range(len(texts)):
         for j in range(i + 1, len(texts)):
             ov = inter_area(tb[i], tb[j])
@@ -90,15 +90,15 @@ def check(script_name):
                 problems.append(
                     ('TEXT-OVERLAP',
                      f'{texts[i].get_text()[:28]!r} <-> '
-                     f'{texts[j].get_text()[:28]!r}  (chồng {frac:.0%})'))
+                     f'{texts[j].get_text()[:28]!r}  (overlap {frac:.0%})'))
 
-    # ── 2. chữ tràn khỏi ô chứa nó ───────────────────────────────────────
+    # ── 2. text overflowing its box ──────────────────────────────────────
     boxes = []
     for p in ax.patches:
         if type(p).__name__ not in ('FancyBboxPatch', 'Rectangle'):
             continue
         bb = bbox_of(p, ax, r)
-        if bb.width < 0.4 or bb.height < 0.2:      # bỏ ô heatmap li ti
+        if bb.width < 0.4 or bb.height < 0.2:      # skip tiny heatmap cells
             continue
         boxes.append(bb)
 
@@ -113,26 +113,26 @@ def check(script_name):
         if not cont:
             continue
         host = min(cont, key=lambda bb: bb.width * bb.height)
-        if host.width > 0.85 * fig_w:              # panel bao ngoài -> bỏ
+        if host.width > 0.85 * fig_w:              # outer panel -> skip
             continue
         over_r = b.x1 - host.x1
         over_l = host.x0 - b.x0
         if over_r > EDGE_TOL or over_l > EDGE_TOL:
             problems.append(
                 ('BOX-OVERFLOW',
-                 f'{t.get_text()[:34]!r}  lố phải {over_r:+.2f} / '
-                 f'lố trái {over_l:+.2f} đơn vị'))
+                 f'{t.get_text()[:34]!r}  over right {over_r:+.2f} / '
+                 f'over left {over_l:+.2f} units'))
 
-    # ── 3. chữ tràn khỏi vùng vẽ ─────────────────────────────────────────
-    # Chỉ có ý nghĩa khi KHÔNG lưu bằng bbox_inches='tight'; với 'tight'
-    # matplotlib nới khung lúc lưu nên chữ ngoài xlim/ylim vẫn hiện đủ.
+    # ── 3. text overflowing the figure area ──────────────────────────────
+    # Only meaningful when NOT saving with bbox_inches='tight'; with 'tight'
+    # matplotlib grows the canvas on save, so text outside xlim/ylim is still shown.
     if not tight:
         for t, b in zip(texts, tb):
             if (b.x0 < x0f - EDGE_TOL or b.x1 > x1f + EDGE_TOL
                     or b.y0 < y0f - EDGE_TOL or b.y1 > y1f + EDGE_TOL):
                 problems.append(
                     ('FIG-OVERFLOW',
-                     f'{t.get_text()[:34]!r} ra ngoài khung vẽ'))
+                     f'{t.get_text()[:34]!r} outside the figure area'))
 
     matplotlib.pyplot.close(fig)
     return len(texts), problems
@@ -143,12 +143,12 @@ def main():
     for title, script in FIG_SCRIPTS:
         n_text, problems = check(script)
         status = 'OK' if not problems else f'{len(problems)} LOI'
-        print(f'\n{title:<34} [{n_text} nhãn]  -> {status}')
+        print(f'\n{title:<34} [{n_text} labels]  -> {status}')
         for kind, msg in problems:
             print(f'    {kind:<14} {msg}')
         total += len(problems)
 
-    print(f'\n{"=" * 62}\nTONG: {total} lỗi layout')
+    print(f'\n{"=" * 62}\nTOTAL: {total} layout errors')
     return 1 if total else 0
 
 

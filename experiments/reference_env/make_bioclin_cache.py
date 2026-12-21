@@ -1,8 +1,8 @@
-"""Tạo sẵn embedding Bio_ClinicalBERT (768-d, prompt v2) ở môi trường Windows (doan-env, có transformers) và lưu parquet,
-để môi trường tham chiếu (không có transformers) nạp lại. Suy luận thuần, không huấn luyện.
+"""Precompute the Bio_ClinicalBERT embedding (768-d, prompt v2) in a Windows environment (with transformers) and save it as parquet,
+so that the reference environment (without transformers) can load it. Pure inference, no training.
 
     python experiments/reference_env/make_bioclin_cache.py
-Kết quả: datasets/bioclin_embed_v2.parquet
+Output: datasets/bioclin_embed_v2.parquet
 """
 import sys
 from pathlib import Path

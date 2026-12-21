@@ -1,13 +1,13 @@
-"""Chạy lại các thí nghiệm còn lại của bài trong MÔI TRƯỜNG THAM CHIẾU, ghi vào experiments/results/ref/ (không ghi đè kết quả Windows).
+"""Re-run the remaining experiments of the paper in the REFERENCE ENVIRONMENT, writing to experiments/results/ref/ (the Windows results are not overwritten).
 
     run_ref.sh experiments/reference_env/run_paper_ref.py nlp20 dyam|ovo
     run_ref.sh experiments/reference_env/run_paper_ref.py miss [idx ...]
     run_ref.sh experiments/reference_env/run_paper_ref.py loso rad path gen pdl1 nlp
     run_ref.sh experiments/reference_env/run_paper_ref.py order t1|t2
-    run_ref.sh experiments/reference_env/run_paper_ref.py surv      # verify_nlp_5seed + điểm nguy cơ cho tdAUC
+    run_ref.sh experiments/reference_env/run_paper_ref.py surv      # verify_nlp_5seed + risk scores for tdAUC
 
-Cấu hình và mã huấn luyện KHÔNG đổi so với script gốc; chỉ đổi thư mục ra. Bio_ClinicalBERT đọc từ cache parquet
-(experiments/reference_env/make_bioclin_cache.py, tạo ở Windows vì môi trường tham chiếu không có transformers).
+The configuration and training code are UNCHANGED from the original scripts; only the output folder differs. Bio_ClinicalBERT is read from a parquet cache
+(experiments/reference_env/make_bioclin_cache.py, created on Windows because the reference environment has no transformers).
 """
 import runpy
 import sys
@@ -27,9 +27,9 @@ CACHE_BIO = ROOT / "datasets" / "bioclin_embed_v2.parquet"
 
 def main():
     kind, args = sys.argv[1], sys.argv[2:]
-    # Cấu hình tham chiếu: bộ lọc radiomics GỐC ctx.rad_filters (không clean_rad_filters). Các script 20 seed gọi nlp_run.build_l1
-    # (vốn làm sạch cột suy biến cho scipy>=1.14); môi trường tham chiếu (scipy 1.6.3) không cần, nên thay bằng bản không làm sạch.
-    # Đặt TRƯỚC khi import các script. --clean giữ hành vi cũ (kết quả ở results/ref_cleanfilter).
+    # Reference configuration: the ORIGINAL radiomics filter ctx.rad_filters (not clean_rad_filters). The 20-seed scripts call nlp_run.build_l1
+    # (which cleans degenerate columns for scipy>=1.14); the reference environment (scipy 1.6.3) does not need it, so it is replaced by the uncleaned version.
+    # Set BEFORE importing the scripts. --clean keeps the old behaviour (results in results/ref_cleanfilter).
     if "--clean" not in args:
         import nlp_verify.nlp_run as NR
         NR.build_l1 = lambda mods, ctx: {mods.index(n): ctx.rad_filters[NR.RAD[n]] for n in mods if n in NR.RAD}
@@ -81,12 +81,12 @@ def main():
             import json
             p = REF / f"{name}.json"
             p.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-            print("   -> đã ghi", p)
+            print("   -> wrote", p)
             return p
 
         V.run_5seed, V.save_result = wrapped, save
         V.main()
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

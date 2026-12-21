@@ -1,14 +1,14 @@
-"""Khuyết modality có phải là tín hiệu? Mã hoá tường minh mẫu khuyết thành một modality.
+"""Is a missing modality a signal? Encode the missingness pattern explicitly as a modality.
 
-Phát hiện dẫn tới thí nghiệm này (đo trên điểm số đã lưu của uniform_avg, BM1):
-    - AUC chỉ dùng SỐ modality có sẵn (k)            = 0.665
-    - AUC chỉ dùng "có tiêu bản pathology hay không"  = 0.668
-    - Tỉ lệ không đáp ứng theo k: k=1 100% · k=2 85% · k=3 80% · k=4 70% · k=5 50%
-    - AUC trong từng nhóm k                          = 0.69-0.76 (mô hình vẫn có giá trị riêng)
+Observation behind this experiment (measured on the saved uniform_avg scores, BM1):
+    - AUC using only the NUMBER of available modalities (k)   = 0.665
+    - AUC using only "has a pathology slide or not"           = 0.668
+    - Non-response rate by k: k=1 100% · k=2 85% · k=3 80% · k=4 70% · k=5 50%
+    - AUC within each k group                                 = 0.69-0.76 (the model still has value of its own)
 
-Tức là mẫu khuyết mang thông tin tiên lượng mạnh, và mô hình hiện tại chỉ hấp thụ nó một cách
-gián tiếp (điểm trung bình trên các nhánh có sẵn). Thí nghiệm: đưa vector mask thành một modality
-tường minh và đo xem có cải thiện không.
+So the missingness pattern carries strong prognostic information, and the current model absorbs it only
+indirectly (an average score over the available branches). Experiment: add the mask vector as an explicit
+modality and measure whether it helps.
 
     PYTHONIOENCODING=utf-8 python experiments/missingness/run_miss.py
 """
@@ -26,7 +26,7 @@ import sklearn.preprocessing._data as _skd                        # noqa: E402
 _orig_yj = _skd.PowerTransformer._yeo_johnson_optimize
 
 
-def _safe_yj(self, x):                                            # vá scipy >= 1.14
+def _safe_yj(self, x):                                            # patch for scipy >= 1.14
     try:
         return _orig_yj(self, x)
     except Exception:
@@ -52,9 +52,9 @@ MISS = "miss_pattern"
 
 
 def add_miss_modality(ctx, mods, name=MISS):
-    """Modality = vector nhị phân cho biết bệnh nhân có từng modality nào + tổng số.
+    """Modality = binary vector of which modalities the patient has, plus their count.
 
-    Luôn 'có sẵn' với mọi bệnh nhân, nên không tự tạo thêm khuyết.
+    Always 'available' for every patient, so it does not add missingness of its own.
     """
     base = [m for m in mods if m != name]
     mk = ctx.modality_MASK[base].astype(float)
@@ -94,19 +94,19 @@ def main(argv=None):
     if "--all" in (argv or []):
         bms = [lb for lb, _m, _f in PAPER_COMBOS]
     else:
-        bms = [b for b in BMS if not wanted or b in wanted]   # khớp chính xác
+        bms = [b for b in BMS if not wanted or b in wanted]   # exact match
     only = [a[len("--v="):] for a in (argv or []) if a.startswith("--v=")]
     only = only[0].split(",") if only else None
     ctx = load_all()
     add_nlp_modality(ctx)
-    try:                                   # gộp vào kết quả cũ, KHÔNG ghi đè
+    try:                                   # merge into the earlier results, do NOT overwrite
         payload = load_result("missingness")
         payload.setdefault("bm", {})
     except Exception:
         payload = {"config": {"model": "uniform_avg", "seeds": B.SEEDS, "folds": B.FOLDS,
                               **B.MODEL_PARAMS}, "bm": {}}
 
-    hdr = (f"{'tổ hợp':<26}{'base':>16}{'+miss':>16}{'+NLP':>16}{'+NLP+miss':>16}")
+    hdr = (f"{'combination':<26}{'base':>16}{'+miss':>16}{'+NLP':>16}{'+NLP+miss':>16}")
     print(hdr); print("-" * len(hdr))
     for label in bms:
         mods, ftype = next((m, f) for lb, m, f in PAPER_COMBOS if lb == label)
@@ -134,10 +134,10 @@ def main(argv=None):
             f"{res[k]['mean']:.4f}±{res[k]['sd']:.3f}".rjust(16)
             for k in ("base", "miss", "nlp", "nlp_miss") if k in res), flush=True)
 
-    print("\nXONG — experiments/results/missingness.json")
+    print("\nDONE: experiments/results/missingness.json")
 
 
 if __name__ == "__main__":
     import torch
-    torch.set_num_threads(2)          # giảm bộ nhớ/CPU khi máy đang thiếu RAM
+    torch.set_num_threads(2)          # reduce memory/CPU use when the machine is short of RAM
     main(sys.argv)

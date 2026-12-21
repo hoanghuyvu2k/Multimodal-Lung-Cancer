@@ -1,8 +1,8 @@
-"""Hai so sanh OvO+NLP vs DyAM tren 5 seed cho paper_1seed (phu luc, Note S5): hieu AUC gop, p bootstrap theo benh nhan (tu bootstrap_tests.py) va DeLong.
-KHONG huan luyen: doc diem 5 seed da luu (experiments/results/ref/multi21/scores, env ref-linux-py38).
-Fold cua tung seed dung lai nhu run_all21_ref.py: default_rng(seed).permutation + KFold(10, shuffle, random_state=0).
-Hai so sanh: OvO+NLP cfg21 vs DyAM cfg21; OvO+NLP cfg21 vs DyAM cfg17 (cung 247 benh nhan, cung fold).
-Can chay bootstrap_tests.py truoc. Ra: experiments/results/ref/single/seed5_tests.json, tables/table_seed5.tex, tables/table_seed5_boot.tex.     python seed5_tests.py   (tu paper_1seed/)
+"""Two comparisons of OvO+NLP vs DyAM over 5 seeds for paper_1seed (appendix, Note S5): pooled AUC difference, patient-level bootstrap p (from bootstrap_tests.py) and DeLong.
+NO training: reads the saved 5-seed scores (experiments/results/ref/multi21/scores, env ref-linux-py38).
+The folds of each seed are rebuilt as in run_all21_ref.py: default_rng(seed).permutation + KFold(10, shuffle, random_state=0).
+Two comparisons: OvO+NLP cfg21 vs DyAM cfg21; OvO+NLP cfg21 vs DyAM cfg17 (same 247 patients, same folds).
+Run bootstrap_tests.py first. Output: experiments/results/ref/single/seed5_tests.json, tables/table_seed5.tex, tables/table_seed5_boot.tex.     python seed5_tests.py   (from paper_1seed/)
 """
 import json
 from pathlib import Path

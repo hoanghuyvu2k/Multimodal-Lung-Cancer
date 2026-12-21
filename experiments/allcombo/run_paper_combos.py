@@ -1,8 +1,8 @@
-"""Chạy ĐÚNG 21 tổ hợp nguồn của bài báo gốc (Figures-Finalized.ipynb cell 18), so uniform_avg vs DyAM.
+"""Run EXACTLY the 21 source combinations of the original paper (Figures-Finalized.ipynb cell 18), uniform_avg vs DyAM.
 
-Bài báo phân biệt IHC-A(path_ihc_pdl1) vs IHC-G(path_ihc_glcm), TMB vs Gen(mut_amp) vs non_tmb, có Rad-LU,
-và đơn modality — mịn hơn allcombo (5 domain) nên allcombo chỉ phủ 7/21. Đây chạy đủ 21 tổ hợp giống hệt
-danh sách modality của notebook, 5-seed 10-fold, cùng harness để so sánh nhất quán.
+The paper distinguishes IHC-A (path_ihc_pdl1) vs IHC-G (path_ihc_glcm), TMB vs Gen (mut_amp) vs non_tmb, has Rad-LU
+and single modalities; this is finer than allcombo (5 domains), which covers only 7/21. This script runs all 21 combinations
+with exactly the notebook's modality lists, 5 seeds x 10 folds, with the same harness for a consistent comparison.
 """
 
 import sys
@@ -19,11 +19,11 @@ from baselines.model_uniform_avg import train_uniform_avg       # noqa: E402
 from common import benchmarks as B                              # noqa: E402
 from common.data_setup import load_all                          # noqa: E402
 from common.evaluate import paired_bootstrap, save_result, save_scores  # noqa: E402
-from allcombo.run_combo import train as train_dyam              # noqa: E402  (DyAM có guard 0-feature)
+from allcombo.run_combo import train as train_dyam              # noqa: E402  (DyAM with the 0-feature guard)
 
 RAD = ["rad_lesion_pc", "rad_lesion_pl", "rad_lesion_ln"]
 
-# (label, modalities, filter_type). filter: none | rad | rad_lu. Modality Rad đặt đầu để filter khớp vị trí.
+# (label, modalities, filter_type). filter: none | rad | rad_lu. Rad modalities come first so the filter matches their position.
 PAPER_COMBOS = [
     ("TMB",                       ["gen_driver_tmb"],                          "none"),
     ("PDL1",                      ["cnl_pdl1_score"],                          "none"),
@@ -60,18 +60,18 @@ def make_filter(ftype, ctx):
 def run_model(train_fn, modalities, l1_filter, ctx, seeds):
     data, mask, labels = get_training_data(modalities, ctx.modality_dict, ctx.modality_MASK, ctx.df_outcomes)
     params = dict(B.MODEL_PARAMS)
-    y_full = labels["label"].astype(float)   # nhãn đầy đủ (patient->label, bất biến qua seed)
+    y_full = labels["label"].astype(float)   # full labels (patient -> label, unchanged across seeds)
     cols = {}
     for seed in seeds:
         rng = np.random.default_rng(seed)
         shuffled = labels.iloc[rng.permutation(len(labels))]
         summ, _ = train_fn(data, mask, shuffled, l1_filter, params, folds=B.FOLDS, seed=seed)
         cols[f"seed_{seed}"] = pd.Series(summ["score"].astype(float).values, index=summ.index)
-    scores = pd.DataFrame(cols)                       # union index; NaN nơi seed bỏ fold 0-feature
-    ylab = y_full.loc[scores.index]                   # nhãn cho mọi bệnh nhân từng được chấm
+    scores = pd.DataFrame(cols)                       # union index; NaN where a seed skipped a 0-feature fold
+    ylab = y_full.loc[scores.index]                   # labels of every patient that was ever scored
     per_seed = []
     for c in scores:
-        col = scores[c].dropna()                      # chỉ bệnh nhân seed này chấm
+        col = scores[c].dropna()                      # only the patients scored in this seed
         per_seed.append(roc_auc_score(ylab.loc[col.index], col))
     return {"mean_auc": float(np.mean(per_seed)), "sd_auc": float(np.std(per_seed, ddof=1)),
             "per_seed_auc": [float(x) for x in per_seed],
@@ -85,7 +85,7 @@ def slug(label):
 def main():
     ctx = load_all()
     payload = {"combos": {}}
-    print(f"\n{'=' * 96}\n21 TỔ HỢP BÀI BÁO — uniform_avg vs DyAM (5 seed x 10-fold)\n{'=' * 96}")
+    print(f"\n{'=' * 96}\n21 PAPER COMBINATIONS: uniform_avg vs DyAM (5 seeds x 10 folds)\n{'=' * 96}")
     print(f"{'#':>3} {'combo':<28}{'#mod':>5}{'n':>5}{'uniform':>11}{'DyAM':>11}{'Δ(u-d)':>10}{'p':>8}{'win':>6}")
     for i, (label, mods, ftype) in enumerate(PAPER_COMBOS, 1):
         l1 = make_filter(ftype, ctx)

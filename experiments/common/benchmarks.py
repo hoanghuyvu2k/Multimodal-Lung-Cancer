@@ -1,8 +1,8 @@
 """
-4 benchmark config cố định, dùng xuyên suốt mọi phương pháp để kết quả so sánh được với nhau.
+4 fixed benchmark configs, used for every method so that the results are comparable.
 
-Tham chiếu AUC cũ (1 seed, từ document/ovo-model/ovo-complete.md) chỉ để đối chiếu định tính —
-KHÔNG dùng làm baseline. Baseline thật được khóa lại ở Step 3 với 5 seeds.
+The old AUC references (1 seed, from an internal OvO note) are for qualitative comparison only;
+they are NOT a baseline. The real baseline was locked in Step 3 with 5 seeds.
 """
 
 RAD = ["rad_lesion_pc", "rad_lesion_pl", "rad_lesion_ln"]
@@ -50,10 +50,10 @@ BENCHMARKS = {
     },
 }
 
-# Config chuẩn dùng cho chẩn đoán và cho paired bootstrap quyết định giữ/xóa
+# Standard config used for diagnostics and for the paired bootstrap that decides keep/delete
 PRIMARY = "BM1"
 
 
 def get_filters(bm_key, ctx):
-    """Trả về l1_dfs_filter phù hợp cho benchmark."""
+    """Return the l1_dfs_filter that fits the benchmark."""
     return ctx.rad_filters if BENCHMARKS[bm_key]["use_rad_filters"] else {}

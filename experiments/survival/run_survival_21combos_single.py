@@ -1,10 +1,10 @@
-"""Chi so song con cho 21 to hop goc x {DyAM, OvO, DyAM+NLP, OvO+NLP} o MOT phan hoach (seed 42, thu tu tu nhien), ref-linux-py38.
-Cung duong chay voi bang AUC 21 to hop (run_notebook_repro.py: train_dyam / train_ovo_safe, MODEL_PARAMS, make_filter).
-NLP chi chay rieng cho 2 to hop co Labs (NLP thay Labs); cac to hop khac +NLP == khong NLP (khong chay lai).
+"""Survival metrics for the 21 original combinations x {DyAM, OvO, DyAM+NLP, OvO+NLP} on ONE partition (seed 42, natural order), ref-linux-py38.
+Same pipeline as the 21-combination AUC table (run_notebook_repro.py: train_dyam / train_ovo_safe, MODEL_PARAMS, make_filter).
+NLP is run separately only for the 2 combinations with Labs (NLP replaces Labs); for the other combinations +NLP == no NLP (not re-run).
 
   run_ref.sh experiments/survival/run_survival_21combos_single.py --part=0/3
-Ra: experiments/results/ref/single21/scores/<idx>__<model>.csv ; experiments/results/ref/single21/surv_part<i>.json
-Chi so: AUC (kiem tra khop bang AUC), C-index, Cox HR (lung_helpers), KM chi2 (trung vi). tdAUC them bang compute_tdauc_21_single.py."""
+Output: experiments/results/ref/single21/scores/<idx>__<model>.csv ; experiments/results/ref/single21/surv_part<i>.json
+Metrics: AUC (checked against the AUC table), C-index, Cox HR (lung_helpers), KM chi2 (median). tdAUC is added by compute_tdauc_21_single.py."""
 import json
 import sys
 from pathlib import Path
@@ -58,7 +58,7 @@ def main():
         done[label] = {"idx": k + 1, **e}
         f.write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"[surv] {k + 1} {label}: " + " | ".join(f"{v} auc {x['auc']:.4f} C {x['cindex']:.3f} HR {x['cox_hr']:.2f} KM {x['km_chi2']:.1f}" for v, x in e.items()), flush=True)
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

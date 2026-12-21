@@ -1,4 +1,4 @@
-"""W1 — bỏ từng nguồn ở BM1, OvO+NLP, 20 seed.  python experiments/ovo_final/run_loso_ovo.py rad path gen pdl1 nlp"""
+"""W1: leave out one source at a time on BM1, OvO+NLP, 20 seeds.  python experiments/ovo_final/run_loso_ovo.py rad path gen pdl1 nlp"""
 import sys
 from pathlib import Path
 
@@ -41,4 +41,4 @@ if __name__ == "__main__":
             df[f"seed_{seed}"] = pd.Series(summ["score"].astype(float).values, index=summ.index)
             df.to_csv(f)
         print(f"[loso_ovo_{arm}] {sum(c.startswith('seed_') for c in df.columns)} seed: {mods}", flush=True)
-    print("XONG")
+    print("DONE")

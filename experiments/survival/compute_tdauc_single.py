@@ -1,6 +1,6 @@
-"""tdAUC (Uno, 6/12/18 tháng) cho điểm nguy cơ MỘT phân hoạch (seed 42, thứ tự tự nhiên) của ref-linux-py38 (needs scikit-survival).
+"""tdAUC (Uno, 6/12/18 months) for the risk scores of ONE partition (seed 42, natural order) from ref-linux-py38 (needs scikit-survival).
     python experiments/survival/compute_tdauc_single.py
-Kết quả: experiments/results/ref/single/tdauc_single.json"""
+Output: experiments/results/ref/single/tdauc_single.json"""
 import glob
 import json
 from pathlib import Path
@@ -23,4 +23,4 @@ for f in sorted(glob.glob(str(D / "scores" / "IHC-*.csv"))):
     res[Path(f).stem] = {str(t): float(a) for t, a in zip([6, 12, 18], auc)}
     print(Path(f).stem, {k: round(v, 3) for k, v in res[Path(f).stem].items()}, flush=True)
 (D / "tdauc_single.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-print("XONG")
+print("DONE")

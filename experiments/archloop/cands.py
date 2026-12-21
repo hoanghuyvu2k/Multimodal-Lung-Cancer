@@ -1,12 +1,12 @@
-"""Vòng lặp tìm kiến trúc — đợt 1, nhóm 2: C8, C7, C15, C4.
+"""Architecture search loop, round 1, group 2: C8, C7, C15, C4.
 
-Mỗi ứng viên có chế độ TẮT tái lập đúng baseline uniform_avg (kiểm bằng `harness.py verify`).
+Each candidate has an OFF mode that reproduces the uniform_avg baseline exactly (checked with `harness.py verify`).
 
-  (C8 res_mlp, C7 mixup, C15 pca đã thất bại ở sàng lọc và bị xoá — xem ledger.md)
-  (C16 extpath đã thất bại ở sàng lọc và bị xoá)
-  C18 pdl1fill  lấp PD-L1 thiếu (45 bệnh nhân) bằng điểm PD-L1 trong báo cáo lâm sàng
-  C4  stab      chọn đặc trưng radiomics ỔN ĐỊNH: elastic-net trên 8 mẫu bootstrap bệnh nhân,
-                giữ đặc trưng được chọn ở >= 5/8 lần
+  (C8 res_mlp, C7 mixup and C15 pca failed screening and were removed; see ledger.md)
+  (C16 extpath failed screening and was removed)
+  C18 pdl1fill  fill missing PD-L1 (45 patients) with the PD-L1 score from the clinical report
+  C4  stab      STABLE radiomics feature selection: elastic net on 8 bootstrap samples of patients,
+                keep features selected in >= 5/8 runs
 """
 import sys
 from collections import Counter
@@ -38,7 +38,7 @@ _BaseModel = mua.MultiModalDynamicModelUncertainty
 
 
 def _with(attr, value, fn, *a, **kw):
-    """Chạy fn với mua.<attr> tạm thay bằng value."""
+    """Run fn with mua.<attr> temporarily replaced by value."""
     saved = getattr(mua, attr)
     setattr(mua, attr, value)
     try:
@@ -47,7 +47,7 @@ def _with(attr, value, fn, *a, **kw):
         setattr(mua, attr, saved)
 
 
-# ── C15 / C4: thay bước xử lý radiomics trong từng fold ────────────────────────
+# ── C15 / C4: replace the radiomics processing step inside each fold ───────────
 def _robust_features(train_df, kw):
     _, f_out = LH.select_outlier_stable_features(train_df, cutoff=kw.get("outlier_cutoff", 6))
     _, f_rob = LH.select_by_interlesion_variance(train_df, cutoff=kw.get("robustness_cutoff", 0.15))
@@ -61,12 +61,12 @@ def train_with_filter(data, mask, labels, l1, params, folds=10, seed=42, filt=No
                  data, mask, labels, l1, params, folds=folds, seed=seed)
 
 
-# ── C18: lấp PD-L1 thiếu bằng điểm PD-L1 trong báo cáo lâm sàng ────────────────
+# ── C18: fill missing PD-L1 with the PD-L1 score from the clinical report ──────
 _CLIN = {}
 
 
 def _clinical_pdl1():
-    """Series index = bệnh nhân discovery, giá trị = −TPS/100 (cùng thang với cnl_pdl1_score)."""
+    """Series indexed by discovery patient, value = -TPS/100 (same scale as cnl_pdl1_score)."""
     if "s" not in _CLIN:
         from common import data_setup as ds
         coh = pd.read_csv(f"{ds.BASE_DB_DIR}/final_cohort_listing.csv").set_index("main_index")
@@ -79,8 +79,8 @@ def _clinical_pdl1():
 
 
 def train_pdl1fill(data, mask, labels, l1, params, folds=10, seed=42, fill=True):
-    """Kênh PD-L1: dùng điểm chấm lại (201/247) khi có, nếu thiếu thì lấy điểm trong báo cáo lâm sàng
-    (có ở 246/247) -> độ phủ của chỉ dấu mạnh nhất tăng từ 81% lên ~100%."""
+    """PD-L1 channel: use the re-read score (201/247) when available, otherwise the score from the clinical
+    report (available for 246/247) -> coverage of the strongest marker rises from 81% to ~100%."""
     cols = list(mask.columns)
     if fill and "cnl_pdl1_score" in cols:
         i = cols.index("cnl_pdl1_score")
@@ -94,13 +94,13 @@ def train_pdl1fill(data, mask, labels, l1, params, folds=10, seed=42, fill=True)
     return mua.train_uniform_avg(data, mask, labels, l1, params, folds=folds, seed=seed)
 
 
-# ── ĐỢT 2 (D1–D5, D9, D10 đã thất bại và bị xoá — xem ledger.md) ───────────────
+# ── ROUND 2 (D1-D5, D9, D10 failed and were removed; see ledger.md) ────────────
 PATH_CH = ("path_ihc_glcm", "path_ihc_pdl1")
 
 
 class AuxMatrix(mua.AttentionMatrixUncertainty):
-    """D6 — chuyên gia pathology có lớp ẩn 4 nút, lớp ẩn đó đồng thời phải DỰ ĐOÁN điểm PD-L1 lâm sàng
-    (nhiệm vụ phụ dự đoán chéo modality — "clinical prediction", arXiv 2304.00379)."""
+    """D6: the pathology expert has a 4-unit hidden layer that must also PREDICT the clinical PD-L1 score
+    (auxiliary cross-modality prediction task, "clinical prediction", arXiv 2304.00379)."""
 
     def __init__(self, *a, hid_idx=None, hidden=4, **kw):
         super().__init__(*a, **kw)
@@ -167,7 +167,7 @@ class ModelAux(_BaseModel):
             pos_weight=sum(targets == 0) / sum(targets == 1))
         self.optimizer = torch.optim.Adam(self.parameters(), lr=self.lr)
         tgt = _clinical_pdl1().reindex(px)
-        if self.aux_shuffle:                                   # đối chứng: đích phụ bị xáo -> vô nghĩa sinh học
+        if self.aux_shuffle:                                   # control: shuffled auxiliary target -> biologically meaningless
             v = tgt.values.copy()
             ok = ~np.isnan(v)
             v[ok] = np.random.default_rng(0).permutation(v[ok])
@@ -189,8 +189,8 @@ class ModelAux(_BaseModel):
 
 def train_aux(data, mask, labels, l1, params, folds=10, seed=42, aux_lam=0.5, max_dim=None,
               aux_shuffle=False):
-    """aux_lam=0.5: có nhiệm vụ phụ; aux_lam=0: chỉ lớp ẩn (đối chứng).
-    max_dim: chỉ áp khi chuyên gia pathology có <= max_dim đặc trưng (D6b: 32 -> chỉ IHC-A, 18 chiều)."""
+    """aux_lam=0.5: with the auxiliary task; aux_lam=0: hidden layer only (control).
+    max_dim: applied only when the pathology expert has <= max_dim features (D6b: 32 -> IHC-A only, 18 dims)."""
     cols = list(mask.columns)
     idx = next((i for i, c in enumerate(cols) if c in PATH_CH), None)
     if idx is not None and max_dim is not None and data[idx].shape[1] > max_dim:
@@ -202,7 +202,7 @@ def train_aux(data, mask, labels, l1, params, folds=10, seed=42, aux_lam=0.5, ma
                  data, mask, labels, l1, p, folds=folds, seed=seed)
 
 
-# (D7 tự chưng cất đã thất bại ở sàng lọc và bị xoá — xem ledger.md)
+# (D7 self-distillation failed screening and was removed; see ledger.md)
 
 
 CANDIDATES = {
@@ -211,6 +211,6 @@ CANDIDATES = {
     "d6b_shuf": partial(train_aux, aux_lam=0.5, max_dim=32, aux_shuffle=True),
     "d6b_hid": partial(train_aux, aux_lam=0.0, max_dim=32),
 }
-OFF = {                                    # chế độ tắt: phải cho đúng 0.7927 ở seed 42 BM1
+OFF = {                                    # OFF mode: must give exactly 0.7927 at seed 42 on BM1
     "c18_off": partial(train_pdl1fill, fill=False),
 }

@@ -1,20 +1,20 @@
 """
-Baseline `uniform_avg` — KHÔNG CÓ ATTENTION.
+Baseline `uniform_avg`: NO ATTENTION.
 
     rᵢ = tanh(Wᵢ · xᵢ)
-    aᵢ = maskᵢ / Σmask          (chia đều cho các modality có sẵn, KHÔNG học)
+    aᵢ = maskᵢ / Σmask          (equal split over the available modalities, NOT learned)
     total = Σ aᵢ rᵢ
 
-Đây chính là file đã sinh ra các con số `uniform_avg` trong results/method_B.json —
-giữ nguyên để tái lập chính xác. Nó vốn là `model_uncertainty.py` của phương pháp B chạy ở
-`logvar_clamp = 0`: khi đó log σ² bị chặn về đúng 0, precision hằng số 1, nên aᵢ = maskᵢ/Σmask.
-Đầu head log-variance vẫn tồn tại nhưng KHÔNG ảnh hưởng đầu ra (gradient qua nó bằng 0).
+This is the file that produced the `uniform_avg` numbers in results/method_B.json;
+it is kept unchanged for exact reproduction. It is the `model_uncertainty.py` of method B run with
+`logvar_clamp = 0`: log σ² is then clamped to exactly 0, the precision is the constant 1, so aᵢ = maskᵢ/Σmask.
+The log-variance head still exists but does NOT affect the output (its gradient is 0).
 
-Phương pháp B (precision weighting, logvar_clamp = 0.25) đã được đánh giá đầy đủ và BỊ LOẠI:
-Δ ≥ +0.015 chỉ trên 2/4 config, p = 0.116 trên BM1. Chênh giữa có và không có attention là
-+0.005 / +0.005 / −0.001 / +0.007 trên BM1–BM4, tức không phân biệt được.
+Method B (precision weighting, logvar_clamp = 0.25) was fully evaluated and REJECTED:
+Δ ≥ +0.015 on only 2/4 configs, p = 0.116 on BM1. The difference between with and without attention was
++0.005 / +0.005 / −0.001 / +0.007 on BM1-BM4, i.e. indistinguishable.
 
-Mặc định logvar_clamp đổi thành 0.0 để dùng làm baseline.
+The default logvar_clamp was changed to 0.0 so the model can serve as a baseline.
 """
 
 import copy
@@ -44,12 +44,12 @@ from lung_helpers import (  # noqa: E402
     set_global_seed,
 )
 
-# Chặn log-variance để precision không tràn: exp(±LOGVAR_CLAMP) -> [0.018, 54.6]
+# Clamp the log-variance so the precision cannot overflow: exp(±LOGVAR_CLAMP) -> [0.018, 54.6]
 LOGVAR_CLAMP = 0.0
 
 
 class AttentionMatrixUncertainty(nn.Module):
-    """Trọng số attention suy ra từ precision dự đoán, thay vì từ score học trực tiếp."""
+    """Attention weights derived from the predicted precision instead of from a directly learned score."""
 
     def __init__(self, attention_gate_enabled=True, init_seed=42, logvar_clamp=LOGVAR_CLAMP):
         super().__init__()
@@ -71,8 +71,8 @@ class AttentionMatrixUncertainty(nn.Module):
             self.l_logvar_linears.append(nn.Linear(channel_shape, 1))
         for m in self.l_risk_linears:
             torch.nn.init.zeros_(m.bias)
-        # bias = 0 -> log σ² = 0 -> σ² = 1 -> precision = 1 cho mọi modality lúc khởi đầu,
-        # tức khởi điểm trùng đúng với "chia đều theo mask". Mọi sai khác về sau là học được.
+        # bias = 0 -> log σ² = 0 -> σ² = 1 -> precision = 1 for every modality at the start,
+        # i.e. the starting point equals the equal split by mask. Any later difference is learned.
         for m in self.l_logvar_linears:
             torch.nn.init.zeros_(m.bias)
 
@@ -89,9 +89,9 @@ class AttentionMatrixUncertainty(nn.Module):
         risk_scores = torch.cat(risks, axis=1)
         log_var = torch.clamp(torch.cat(logvars, axis=1), -self.logvar_clamp, self.logvar_clamp)
 
-        risk_weights = mask * self.tanh(risk_scores)      # GIỮ tanh như bản gốc
+        risk_weights = mask * self.tanh(risk_scores)      # KEEP tanh as in the original
         precision = mask * torch.exp(-log_var)            # pᵢ = 1/σᵢ²
-        attn_weight = F.normalize(precision, p=1, dim=1)  # GIỮ ràng buộc Σaᵢ = 1
+        attn_weight = F.normalize(precision, p=1, dim=1)  # KEEP the constraint Σaᵢ = 1
 
         if self.attention_gate_enabled:
             total_risk = torch.sum(risk_weights * attn_weight, dim=1)

@@ -1,9 +1,9 @@
-"""Viết lại sections/results.tex của bản MỘT PHÂN HOẠCH (giữ nguyên khối bảng/hình, đổi văn bản và chú thích)."""
+"""Rewrite sections/results.tex of the SINGLE-PARTITION paper (keeps the table/figure blocks, changes the text and captions)."""
 import re
 
 P = 'sections/results.tex'
 old = open(P, encoding='utf-8').read().split('\n')
-L = lambda a, b: '\n'.join(old[a - 1:b])          # dòng a..b (1-indexed, gồm cả hai đầu)
+L = lambda a, b: '\n'.join(old[a - 1:b])          # lines a..b (1-indexed, both ends included)
 
 tab_ovo = L(128, 173)
 tab_ovo = tab_ovo.replace(

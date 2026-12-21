@@ -1,9 +1,9 @@
-"""Số đặc trưng radiomics giữ lại sau chọn lọc theo fold (bảng Supp. 'Feature counts'), trong môi trường tham chiếu.
+"""Number of radiomics features kept after per-fold selection (Supp. table 'Feature counts'), in the reference environment.
 
-Cùng cấu hình như train(): ctx.rad_filters (l1_strength 0.1, robustness 0.15, outlier 6), KFold(10, shuffle, random_state=0),
-bộ lọc fit trên phần huấn luyện (loại fold giữ-ngoài), tổ hợp BM1 (Rad+IHC-G+Gen+PDL1).
+Same configuration as train(): ctx.rad_filters (l1_strength 0.1, robustness 0.15, outlier 6), KFold(10, shuffle, random_state=0),
+filters fitted on the training part (held-out fold excluded), combination BM1 (Rad+IHC-G+Gen+PDL1).
     run_ref.sh experiments/reference_env/count_rad_features_ref.py
-Kết quả: experiments/results/ref/rad_feature_counts.json
+Output: experiments/results/ref/rad_feature_counts.json
 """
 import json
 import sys
@@ -40,4 +40,4 @@ if __name__ == "__main__":
                      "median": float(np.median(counts)), "min": int(min(counts)), "max": int(max(counts))}
         print(name, out[name], flush=True)
     (_HERE.parents[1] / "results" / "ref" / "rad_feature_counts.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-    print("XONG")
+    print("DONE")

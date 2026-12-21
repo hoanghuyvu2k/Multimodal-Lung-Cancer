@@ -14,7 +14,7 @@
       31337
     ],
     "model": "train (DyAM)",
-    "note": "thay cho so don-phan-hoach Bang 5-8"
+    "note": "replaces the single-partition numbers of Tables 5-8"
   },
   "arms": {
     "IHC-A": {

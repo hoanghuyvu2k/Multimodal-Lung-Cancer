@@ -1,9 +1,9 @@
-"""Các chỉ số của notebook gốc (`generate_metric_plot_V2`: F1, Precision, Recall, Accuracy tại ngưỡng điểm z-score > 0, và AUC)
-tính lại từ các file điểm đã lưu. Nhãn 1 = không đáp ứng (SD/POD) là lớp dương, giống notebook. Không train lại.
+"""The metrics of the original notebook (`generate_metric_plot_V2`: F1, Precision, Recall, Accuracy at the z-score threshold > 0, and AUC)
+recomputed from the saved score files. Label 1 = no response (SD/POD) is the positive class, as in the notebook. No retraining.
 
   python experiments/reference_env/notebook_metrics_from_scores.py
-Nguồn: BM1 4 mô hình (ref/win_ovo_env/win_ovo_orig: bm1_surv_scores/*.csv 5 seed; ref/single/scores/bm1_*.csv phân hoạch tự nhiên)
-       11 biến thể lâm sàng (ref/survival_scores, results/survival_scores = Windows cũ; ref/single/scores)
+Sources: BM1, 4 models (ref/win_ovo_env/win_ovo_orig: bm1_surv_scores/*.csv, 5 seeds; ref/single/scores/bm1_*.csv, natural partition)
+       11 clinical variants (ref/survival_scores, results/survival_scores = old Windows; ref/single/scores)
 Ra: experiments/results/ref/notebook_metrics.json
 """
 import json
@@ -41,7 +41,7 @@ for m in ("dyam", "ovo", "dyam_nlp", "ovo_nlp"):
     bm[f"ref|{m}|single_natural"] = metrics(d["label"].values, d["score"].values)
 out["BM1"] = bm
 
-# ---- biến thể lâm sàng
+# ---- clinical variants
 cv = {}
 for env, d in (("ref", R / "ref/survival_scores"), ("win_old", R / "survival_scores")):
     for f in sorted(d.glob("*.csv")):

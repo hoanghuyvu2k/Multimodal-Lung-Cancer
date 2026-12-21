@@ -1,6 +1,6 @@
-"""tdAUC (Uno, 6/12/18 thang) cho 4 mo hinh BM1 o mot phan hoach. Chay bang a Python with scikit-survival (scikit-survival):
+"""tdAUC (Uno, 6/12/18 months) for the 4 BM1 models on one partition. Run in a Python with scikit-survival:
   python experiments/survival/compute_tdauc_bm1_single.py
-Ra: experiments/results/ref/single/tdauc_bm1_single.json"""
+Output: experiments/results/ref/single/tdauc_bm1_single.json"""
 import json
 from pathlib import Path
 
@@ -22,4 +22,4 @@ for m in ("dyam", "ovo", "dyam_nlp", "ovo_nlp"):
     res[m] = {str(t): float(a) for t, a in zip([6, 12, 18], auc)}
     print(m, {k: round(v, 3) for k, v in res[m].items()}, flush=True)
 (D / "tdauc_bm1_single.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-print("XONG")
+print("DONE")

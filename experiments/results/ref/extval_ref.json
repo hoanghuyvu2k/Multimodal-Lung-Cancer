@@ -2,7 +2,7 @@
  "_env": "ref-linux-py38 py3.8.15 torch 1.8.1+cpu sklearn 0.24.2 numpy 1.20.3 scipy 1.6.3 pandas 1.2.5",
  "n_ext": 71,
  "n_ext_pos": 50,
- "note": "clinical6 NaN ngoài được điền trung vị discovery (3 ô); GLCM cột chung 150",
+ "note": "clinical6: missing values in the external cohorts filled with the discovery median (3 cells); GLCM: 150 shared columns",
  "runs": {
   "A1 GLCM+PDL1 | dyam": {
    "ext_single": 0.7166666666666667,
@@ -295,7 +295,7 @@
     "p": 0.7528
    }
   },
-  "NLP6 − không lâm sàng [dyam]": {
+  "NLP6 − no clinical [dyam]": {
    "single": {
     "delta": -0.0071428571428571175,
     "ci": [
@@ -331,7 +331,7 @@
     "p": 0.6284
    }
   },
-  "NLP6 − không lâm sàng [ovo]": {
+  "NLP6 − no clinical [ovo]": {
    "single": {
     "delta": -0.00619047619047608,
     "ci": [

@@ -1,10 +1,10 @@
 """
-Harness dùng chung: load toàn bộ dữ liệu một lần, cache lại để các experiment sau
-không phải đọc lại parquet radiomics 54MB.
+Shared harness: load all data once and cache it so later experiments
+do not have to re-read the 54 MB radiomics parquet.
 
-Rút ra từ phần [1/7]-[4/7] của compare_ovo_attention_full.py.
+Extracted from parts [1/7]-[4/7] of compare_ovo_attention_full.py.
 
-Dùng:
+Usage:
     from common.data_setup import load_all
     ctx = load_all()
     ctx.modality_dict, ctx.modality_MASK, ctx.df_outcomes, ctx.rad_filters
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
-# Cho phép import lung_helpers từ code/ khi chạy từ experiments/
+# Allow importing lung_helpers from code/ when running from experiments/
 _CODE_DIR = Path(__file__).resolve().parents[2]
 if str(_CODE_DIR) not in sys.path:
     sys.path.insert(0, str(_CODE_DIR))
@@ -57,7 +57,7 @@ class DataContext:
 
 
 def _read_parquet_any(*names):
-    """Parquet filenames có thể khác nhau về hoa/thường."""
+    """Parquet file names may differ in upper/lower case."""
     for name in names:
         path = os.path.join(BASE_DB_DIR, name)
         if os.path.exists(path):
@@ -140,9 +140,9 @@ def _build():
 
 
 def load_all(use_cache=True):
-    """Trả về DataContext. Cache ra pickle trong ATTN_CACHE_DIR để lần sau load nhanh."""
-    # Cache dạng dict, không phải dataclass: nếu pickle chính object DataContext thì
-    # class bị gắn vào module tạo ra nó (__main__ khi chạy trực tiếp) và không load lại được.
+    """Return a DataContext. Cached as a pickle in ATTN_CACHE_DIR so later loads are fast."""
+    # Cached as a dict, not a dataclass: pickling the DataContext object itself would tie
+    # the class to the module that created it (__main__ when run directly), and it could not be loaded again.
     if use_cache and _CACHE_PATH.exists():
         with open(_CACHE_PATH, "rb") as fh:
             return DataContext(**pickle.load(fh))

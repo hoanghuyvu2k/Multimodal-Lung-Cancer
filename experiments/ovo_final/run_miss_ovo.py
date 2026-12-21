@@ -1,4 +1,4 @@
-"""W2 — OvO + NLP + miss_pattern, 6 tổ hợp k>=5, 20 seed -> ovo_proof/nlp20miss_ovo__{slug}.csv.  python run_miss_ovo.py [idx ...]"""
+"""W2: OvO + NLP + miss_pattern, 6 combinations with k>=5, 20 seeds -> ovo_proof/nlp20miss_ovo__{slug}.csv.  python run_miss_ovo.py [idx ...]"""
 import sys
 from pathlib import Path
 
@@ -41,4 +41,4 @@ if __name__ == "__main__":
             df[f"seed_{seed}"] = pd.Series(summ["score"].astype(float).values, index=summ.index)
             df.to_csv(f)
         print(f"[nlp20miss_ovo] {label}: {sum(c.startswith('seed_') for c in df.columns)} seed", flush=True)
-    print("XONG")
+    print("DONE")

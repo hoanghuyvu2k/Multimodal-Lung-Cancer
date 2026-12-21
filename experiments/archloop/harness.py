@@ -1,11 +1,11 @@
-"""Harness chung của vòng lặp: Bước A (sàng lọc) và Bước B (xác nhận) theo protocol.md.
+"""Shared harness of the search loop: Step A (screening) and Step B (confirmation) as in protocol.md.
 
-    python experiments/archloop/harness.py control                      (fusion mean phải = 0.7927)
-    python experiments/archloop/harness.py screen  <tên_ứng_viên> ...
-    python experiments/archloop/harness.py confirm <tên_ứng_viên> ...   (tiếp tục được chỗ dở)
+    python experiments/archloop/harness.py control                      (fusion mean must be 0.7927)
+    python experiments/archloop/harness.py screen  <candidate_name> ...
+    python experiments/archloop/harness.py confirm <candidate_name> ...   (resumes where it stopped)
 
-Ứng viên đăng ký trong CANDIDATES: tên -> hàm train(data, mask, labels, l1, params, folds, seed).
-Điểm từng bệnh nhân lưu ở experiments/results/ovo_proof/{tên}__{slug}.csv để analyze.py so với uniform.
+Candidates are registered in CANDIDATES: name -> function train(data, mask, labels, l1, params, folds, seed).
+Per-patient scores are saved to experiments/results/ovo_proof/{name}__{slug}.csv so analyze.py can compare them with uniform.
 """
 import sys
 from pathlib import Path
@@ -21,7 +21,7 @@ import sklearn.preprocessing._data as _skd                        # noqa: E402
 _orig_yj = _skd.PowerTransformer._yeo_johnson_optimize
 
 
-def _safe_yj(self, x):                                            # vá scipy >= 1.14
+def _safe_yj(self, x):                                            # patch for scipy >= 1.14
     try:
         return _orig_yj(self, x)
     except Exception:
@@ -52,7 +52,7 @@ def slug(label):
 
 
 def run_into(name, fn, combos, seeds, ctx):
-    """Chạy (tiếp tục chỗ dở) và lưu điểm; trả dict combo -> DataFrame."""
+    """Run (resuming where it stopped) and save the scores; return a dict combo -> DataFrame."""
     OUT.mkdir(parents=True, exist_ok=True)
     out = {}
     for label in combos:
@@ -86,7 +86,7 @@ def auc(df, col):
 def screen(name, ctx):
     res = run_into(name, CANDIDATES[name], SCREEN, B.SEEDS, ctx)
     deltas = []
-    print(f"\n{'tổ hợp':<26}{'uniform':>9}{name:>12}{'Δ':>9}{'thắng':>7}")
+    print(f"\n{'combination':<26}{'uniform':>9}{name:>12}{'Δ':>9}{'wins':>7}")
     for label, df in res.items():
         ref = pd.read_csv(OUT / f"uniform__{slug(label)}.csv", index_col=0)
         d = [auc(df, f"seed_{s}") - auc(ref, f"seed_{s}") for s in B.SEEDS]
@@ -118,7 +118,7 @@ def main(argv):
         combos = [COMBOS[int(i)] for i in only[0].split(",")] if only else COMBOS
         for name in [a for a in argv[2:] if not a.startswith("--")]:
             run_into(name, CANDIDATES[name], combos, SEEDS20, ctx)
-        print("XONG")
+        print("DONE")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-"""W4 bước 2 (chạy trong venv numpy>=2): tdAUC tích luỹ/động (Uno) tại 6, 12, 18 tháng từ điểm ngoài-fold đã lưu.
+"""W4 step 2 (run in a venv with numpy>=2): cumulative/dynamic tdAUC (Uno) at 6, 12 and 18 months from the saved out-of-fold scores.
     python  # needs scikit-survival experiments/survival/compute_tdauc.py
-PFS tính bằng THÁNG như trong bảng lâm sàng (cột pfs), pfs_censor = 1 là sự kiện."""
+PFS in MONTHS as in the clinical table (column pfs), pfs_censor = 1 is an event."""
 import json
 import glob
 import sys
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLIN = ROOT / "datasets" / "18193MSKMINDProjectM-OmnibusInventory_DATA_2021-12-20_1540-WITH-TB-and-SCANNER.csv"
 COH = ROOT / "datasets" / "final_cohort_listing.csv"
 TIMES = [6, 12, 18]
-BASE = ROOT / "experiments" / "results" / ("ref" if "--ref" in sys.argv else "")   # --ref: điểm sinh trong ref-linux-py38
+BASE = ROOT / "experiments" / "results" / ("ref" if "--ref" in sys.argv else "")   # --ref: scores produced in ref-linux-py38
 
 coh = pd.read_csv(COH).set_index("main_index")
 disc = coh[coh["cohort"] == "discovery"]
@@ -39,4 +39,4 @@ for f in sorted(glob.glob(str(BASE / "survival_scores" / "*.csv"))):
     res[name] = {str(t): {"mean": float(np.mean(v)), "sd": float(np.std(v, ddof=1)), "per_seed": v} for t, v in per.items()}
     print(name, {t: round(res[name][str(t)]["mean"], 3) for t in TIMES}, flush=True)
 (BASE / "tdauc_5seed.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-print("XONG")
+print("DONE")

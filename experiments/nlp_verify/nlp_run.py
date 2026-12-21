@@ -1,4 +1,4 @@
-"""Chạy uniform_avg cho 1 tổ hợp modality: 5-seed (mean±sd) + single-run. Xử lý no_scale cho NLP + l1 rad."""
+"""Run uniform_avg for one modality combination: 5 seeds (mean±sd) + a single run. Handles no_scale for NLP + the radiomics L1 filter."""
 import sys
 from pathlib import Path
 
@@ -14,9 +14,9 @@ from lung_helpers import get_training_data                      # noqa: E402
 from baselines.model_uniform_avg import train_uniform_avg       # noqa: E402
 from common import benchmarks as B                              # noqa: E402
 
-# scipy>=1.14 (bản duy nhất cho py3.13) raise BracketError trên cột radiomics suy biến;
-# scipy cũ (conda <1.14, chạy được sáng nay) thì bỏ qua. Khôi phục hành vi cũ: cột nào brent
-# không bracket được -> lambda=1 (gần identity). Áp từ đây, KHÔNG sửa lung_helpers.
+# scipy>=1.14 (the only version for py3.13) raises BracketError on degenerate radiomics columns;
+# older scipy (conda <1.14) skipped them. Restore the old behaviour: columns where brent
+# cannot bracket -> lambda=1 (close to identity). Applied here, lung_helpers is NOT edited.
 import sklearn.preprocessing._data as _skd                      # noqa: E402
 _orig_yj = _skd.PowerTransformer._yeo_johnson_optimize
 def _safe_yj(self, x):
@@ -31,8 +31,8 @@ _CLEANED = {"done": False}
 
 
 def clean_rad_filters(ctx):
-    """Loại các cột radiomics suy biến (PowerTransformer scipy>=1.14 bracket lỗi). Chạy 1 lần.
-    Cột near-constant có coef elastic-net ~0 nên không ảnh hưởng feature được chọn / AUC."""
+    """Drop degenerate radiomics columns (the scipy>=1.14 PowerTransformer fails to bracket them). Runs once.
+    Near-constant columns get an elastic-net coefficient of ~0, so they do not change the selected features / AUC."""
     if _CLEANED["done"]:
         return
     import pandas as pd
@@ -73,11 +73,11 @@ def run_variant(mods, ctx, seeds=None, train_fn=train_uniform_avg):
     params = dict(B.MODEL_PARAMS)
     params["no_scale"] = [mods.index("cnl_nlp")] if "cnl_nlp" in mods else []
 
-    # single-run: thứ tự tự nhiên (như bài báo)
+    # single run: natural order (as in the paper)
     summ, _ = train_fn(data, mask, labels, l1, params, folds=B.FOLDS, seed=42)
     single = _auc(summ)
 
-    # 5-seed hoán vị
+    # 5 permuted seeds
     per = []
     for s in seeds:
         rng = np.random.default_rng(s)

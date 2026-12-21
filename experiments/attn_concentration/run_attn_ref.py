@@ -1,7 +1,7 @@
-"""Độ tập trung trọng số attention: DyAM (cooperative) vs DyAM-OvO, 21 cấu hình (2026-12-19). Chạy trong ref-linux-py38.
-Một phân hoạch (seed 42, thứ tự tự nhiên, KFold(10, shuffle, rs=0)), cấu hình chuẩn B.MODEL_PARAMS, lọc như run_paper_combos.
-Với mỗi bệnh nhân (out-of-fold): trọng số a_i trên các nguồn có sẵn -> max a_i, entropy chuẩn hoá H/log(n), max a_i * n (lần so với chia đều).
-Kiểm tra: AUC phải trùng số trong bài (vd cấu hình 17 DyAM 0.798256)."""
+"""Concentration of the attention weights: DyAM (cooperative) vs DyAM-OvO, 21 configurations (2026-12-19). Runs in ref-linux-py38.
+One partition (seed 42, natural order, KFold(10, shuffle, rs=0)), standard configuration B.MODEL_PARAMS, filters as in run_paper_combos.
+For each patient (out-of-fold): weights a_i over the available sources -> max a_i, normalised entropy H/log(n), max a_i * n (times the equal split).
+Check: the AUC must equal the number in the paper (e.g. configuration 17 DyAM 0.798256)."""
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -38,7 +38,7 @@ def run(cls, mods_in, mask, outcomes, l1, params, seed=42, folds=10):
         Xv, Mv = [df.loc[vap].values for df in mlist], mask.loc[vap].astype(int).values
         score = np.asarray(clf.predict_proba(Xv, Mv)).ravel()
         mix = np.asarray(clf.get_summary_scores(Xv, Mv)[2])
-        att = mix.sum(axis=2) if mix.ndim == 3 else mix          # OvO: ma trận ngoài a a^T -> tổng hàng = a_i
+        att = mix.sum(axis=2) if mix.ndim == 3 else mix          # OvO: outer product a a^T -> row sums = a_i
         m = mask.loc[vap].astype(int).values
         for i, px in enumerate(vap):
             rows[px] = {"label": float(outcomes.loc[px, "label"]), "score": float(score[i]),
@@ -74,4 +74,4 @@ for k, (lab, mods, ftype) in enumerate(PAPER_COMBOS, 1):
         print(f"RES {k:2d} {lab:40s} {name:4s} AUC {c['auc']:.4f}  max_a {c['max_mean']:.3f}  x_equal {c['ratio_mean']:.2f}  "
               f"Hnorm {c['ent_mean']:.3f}  P(max>0.5) {c['share_max_gt_half']:.2f}", flush=True)
         json.dump(res, open(OUT / "results.json", "w"), indent=1)
-print("XONG")
+print("DONE")

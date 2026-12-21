@@ -1,4 +1,4 @@
-"""W4 bước 1 — lưu điểm nguy cơ ngoài-fold của 11 biến thể x 5 seed (DyAM, cùng harness verify_nlp_5seed) để tính tdAUC ở venv numpy>=2."""
+"""W4 step 1: save the out-of-fold risk scores of 11 variants x 5 seeds (DyAM, same harness as verify_nlp_5seed) for computing tdAUC in a numpy>=2 venv."""
 import sys
 from pathlib import Path
 
@@ -32,4 +32,4 @@ if __name__ == "__main__":
             df = r["_scores"].copy(); df["label"] = r["_labels"]
             df.to_csv(f)
             print(f"[surv_scores] {arm} {name}: saved", flush=True)
-    print("XONG")
+    print("DONE")

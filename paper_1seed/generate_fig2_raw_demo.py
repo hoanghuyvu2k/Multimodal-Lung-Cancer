@@ -185,7 +185,7 @@ ax.add_patch(FancyBboxPatch((MHX, MHY), MHW, MHH, boxstyle='round,pad=0.02',
 txt(MHX + MHW / 2, MHY + MHH - 0.36, 'One attention head', fs=6.6,
     fontweight='bold')
 stack = ['Linear', 'MatMul', 'Scale', 'SoftMax', 'MatMul']
-STK_H, STK_PITCH = 0.34, 0.54   # gap 0.14 giữa các box (trước: 0.07 -> dính nhau)
+STK_H, STK_PITCH = 0.34, 0.54   # gap of 0.14 between boxes (before: 0.07 -> they touched)
 sx, sy0 = MHX + 0.52, MHY + 0.30
 for i, s in enumerate(stack):
     opbox(sx, sy0 + i * STK_PITCH, 1.85, STK_H, s, fs=6.6)

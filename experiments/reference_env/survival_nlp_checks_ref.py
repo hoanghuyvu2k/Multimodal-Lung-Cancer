@@ -1,12 +1,12 @@
-"""Kiểm chứng "NLP có cải thiện sống còn không" bằng nhiều cách (ref-linux-py38). Đọc điểm nguy cơ đã lưu, không train lại DyAM (trừ phần D).
+"""Check "does NLP improve survival prediction" in several ways (ref-linux-py38). Reads the saved risk scores; DyAM is not retrained (except in part D).
 
-  A  từng seed (5): C-index, HR/1SD (z-score, điều chỉnh hiệp biến) -> hiệu NLP - không LS, NLP - Labs, số seed dương
-  B  ensemble 5 seed + bootstrap bệnh nhân ghép cặp (2000): Δ C-index, Δ log HR/1SD
-  C  giá trị tăng thêm: Cox(hiệp biến + điểm không LS) so với (+ điểm NLP) và ngược lại: Δ log-lik, LRT
-  D  trực tiếp, không qua DyAM: Cox phạt OOF từ Labs số / NLP-PCA16 / NLP raw (PCA64), 5 x KFold(10) -> C-index OOF
+  A  per seed (5): C-index, HR/1SD (z-score, covariate-adjusted) -> NLP minus no-clinical, NLP minus Labs, number of positive seeds
+  B  5-seed ensemble + paired patient bootstrap (2000): Δ C-index, Δ log HR/1SD
+  C  added value: Cox(covariates + no-clinical score) vs (+ NLP score) and the reverse: Δ log-lik, LRT
+  D  directly, without DyAM: penalised OOF Cox from numeric Labs / NLP-PCA16 / raw NLP (PCA64), 5 x KFold(10) -> OOF C-index
 
     run_ref.sh experiments/reference_env/survival_nlp_checks_ref.py
-Kết quả: experiments/results/ref/survival_nlp_checks.json
+Output: experiments/results/ref/survival_nlp_checks.json
 """
 import json
 import sys
@@ -58,7 +58,7 @@ def load(arm, v):
     return pd.read_csv(SC / f"{arm}__{v}.csv", index_col=0)
 
 
-# ---------------------------------------------------------------- A: từng seed
+# ---------------------------------------------------------------- A: per seed
 A = {}
 for arm in ("IHC-A", "IHC-G"):
     vs = ["no_clinical", "labs", "nlp_raw", "nlppca16"]
@@ -73,7 +73,7 @@ for arm in ("IHC-A", "IHC-G"):
             A[arm]["diff"][f"{a}-{b}:{m}"] = {"mean": round(float(dd.mean()), 4), "sd": round(float(dd.std(ddof=1)), 4), "n_pos": int((dd > 0).sum()), "of": len(dd)}
 out["A_per_seed"] = A
 
-# ---------------------------------------------------------------- B: ensemble + bootstrap ghép cặp
+# ---------------------------------------------------------------- B: ensemble + paired bootstrap
 rng = np.random.default_rng(0)
 B = {}
 for arm in ("IHC-A", "IHC-G"):
@@ -90,7 +90,7 @@ for arm in ("IHC-A", "IHC-G"):
         for _ in range(1000):
             i = rng.integers(0, len(idx), len(idx))
             ia = idx[i]
-            # hàng trùng chỉ số làm lifelines lỗi -> dùng chỉ số vị trí qua reset
+            # duplicate index rows break lifelines -> use positional indices via reset
             sa, sb = ens[a].values[i], ens[b].values[i]
             t = clin.loc[ia, ["pfs", "pfs_censor"]].reset_index(drop=True)
             try:
@@ -106,7 +106,7 @@ for arm in ("IHC-A", "IHC-G"):
         print("B", arm, a, b, B[arm][f"{a}-{b}"], flush=True)
 out["B_bootstrap"] = B
 
-# ---------------------------------------------------------------- C: giá trị tăng thêm (Cox, ensemble)
+# ---------------------------------------------------------------- C: added value (Cox, ensemble)
 C = {}
 for arm in ("IHC-A", "IHC-G"):
     ens = {v: load(arm, v)[SEEDS].apply(z).mean(axis=1) for v in ("no_clinical", "labs", "nlp_raw", "nlppca16")}
@@ -124,7 +124,7 @@ for arm in ("IHC-A", "IHC-G"):
         print("C", arm, nlp, C[arm][nlp], flush=True)
 out["C_incremental"] = C
 
-# ---------------------------------------------------------------- D: trực tiếp từ Labs số vs NLP (không DyAM)
+# ---------------------------------------------------------------- D: directly from numeric Labs vs NLP (no DyAM)
 from common.data_setup import load_all                               # noqa: E402
 from nlp_verify.nlp_modality import add_nlp_modality                 # noqa: E402
 from nlp_verify.verify_nlp_variants import add_pca16                 # noqa: E402
@@ -161,4 +161,4 @@ for name, X in feats.items():
         print("D", name, pen, D[f"{name}|pen={pen}"], flush=True)
 out["D_direct_oof_cindex"] = D
 (RES / "survival_nlp_checks.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-print("XONG")
+print("DONE")

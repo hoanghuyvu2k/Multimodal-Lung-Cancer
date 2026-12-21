@@ -1,10 +1,10 @@
-"""Thí nghiệm ngữ cảnh của mã hoá NLP (2026-12-19). Chạy trên Windows (doan-env, cần sentence-transformers).
-Tạo các nguồn lâm sàng cùng 13 giá trị, khác cách viết:
-  sentence : câu đầy đủ của bài (df_to_text_prompts), phải tái hiện cache gốc
-  keyval   : "age: 69; pack-years: 48.0; ..." (tên biến + giá trị, không thành câu)
-  values   : "69; 48.0; 1.0; ..." (chỉ giá trị, cùng thứ tự, không tên, không câu)
-  randproj : 13 biến (RobustScaler, fit không nhãn trên 247) x ma trận Gauss cố định 13x384 (seed 0), chuẩn hoá L2
-Ghi experiments/results/context_test/{sentence,keyval,values,randproj}.parquet và prompts_example.txt"""
+"""Context experiment for the NLP encoding (2026-12-19). Runs on Windows (needs sentence-transformers).
+Builds clinical sources with the same 13 values written in different ways:
+  sentence : the full sentence of the paper (df_to_text_prompts); must reproduce the original cache
+  keyval   : "age: 69; pack-years: 48.0; ..." (variable name + value, not a sentence)
+  values   : "69; 48.0; 1.0; ..." (values only, same order, no names, no sentence)
+  randproj : 13 variables (RobustScaler, fitted without labels on the 247) x a fixed 13x384 Gaussian matrix (seed 0), L2-normalised
+Writes experiments/results/context_test/{sentence,keyval,values,randproj}.parquet and prompts_example.txt"""
 import glob, sys
 from pathlib import Path
 import numpy as np
@@ -52,7 +52,7 @@ for k, p in P.items():
     e = pd.DataFrame(model.encode(p, show_progress_bar=False), index=df.index)
     if k == "sentence":
         d = np.abs(e.loc[cache.index].values - cache.values).max()
-        print("sentence vs cache gốc, lệch lớn nhất: %.2e" % d)
+        print("sentence vs original cache, max difference: %.2e" % d)
         assert d < 1e-4
     e.columns = [f"nlp_{i}" for i in range(e.shape[1])]
     e.to_parquet(OUT / f"{k}.parquet")

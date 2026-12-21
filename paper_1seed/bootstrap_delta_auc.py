@@ -1,7 +1,7 @@
 """Paired patient-level bootstrap 95% CI of the difference in pooled out-of-fold AUC (paper_1seed, single partition, seed 42 natural order).
-KHONG huan luyen: doc diem out-of-fold da luu (experiments/results/ref/single/scores, single21/scores; env ref-linux-py38).
-Moi mau bootstrap lay lai benh nhan (co hoan lai) va tinh AUC cua CA HAI mo hinh tren cung mau -> CI percentile 2.5-97.5 cua delta; B = 5000, rng seed 0.
-Ra: experiments/results/ref/single/bootstrap_delta_auc.json va in bang.      python bootstrap_delta_auc.py   (tu paper_1seed/)
+NO training: reads the saved out-of-fold scores (experiments/results/ref/single/scores, single21/scores; env ref-linux-py38).
+Each bootstrap sample resamples patients (with replacement) and computes the AUC of BOTH models on the same sample -> 2.5-97.5 percentile CI of the delta; B = 5000, rng seed 0.
+Output: experiments/results/ref/single/bootstrap_delta_auc.json and a printed table.      python bootstrap_delta_auc.py   (from paper_1seed/)
 """
 import json
 from pathlib import Path

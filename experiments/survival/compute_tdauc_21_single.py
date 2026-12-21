@@ -1,6 +1,6 @@
-"""tdAUC (Uno, 6/12/18 thang) cho diem 21 to hop o mot phan hoach. Chay bang venv_np2 (scikit-survival):
+"""tdAUC (Uno, 6/12/18 months) for the scores of the 21 combinations on one partition. Run in a Python with scikit-survival:
   python  # needs scikit-survival experiments/survival/compute_tdauc_21_single.py
-Ra: experiments/results/ref/single21/tdauc_21.json"""
+Output: experiments/results/ref/single21/tdauc_21.json"""
 import glob
 import json
 from pathlib import Path
@@ -22,4 +22,4 @@ for f in sorted(glob.glob(str(D / "scores" / "*.csv"))):
     auc, _ = cumulative_dynamic_auc(y, y, sc.loc[ok, "score"].values, [6, 12, 18])
     res[Path(f).stem] = {str(t): float(a) for t, a in zip([6, 12, 18], auc)}
 (D / "tdauc_21.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-print(len(res), "XONG")
+print(len(res), "DONE")

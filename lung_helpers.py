@@ -394,47 +394,47 @@ def get_clinical_table(path, main_index_col):
 
 def get_clinical_table_v2(path, main_index_col, cohort):
     """
-    Xử lý và chuẩn bị dữ liệu lâm sàng từ file CSV cho phân tích machine learning
+    Load and prepare the clinical data from a CSV file for machine-learning analysis
     
     Args:
-        path (str): Đường dẫn đến file CSV chứa dữ liệu lâm sàng
-        main_index_col (str): Tên cột dùng làm index chính (vd: 'dmp_pt_id', 'did_acc')
-        cohort (DataFrame): DataFrame chứa danh sách bệnh nhân cần lọc
+        path (str): path to the CSV file with the clinical data
+        main_index_col (str): name of the column used as the main index (e.g. 'dmp_pt_id', 'did_acc')
+        cohort (DataFrame): DataFrame with the list of patients to keep
     
     Returns:
-        DataFrame: Dữ liệu lâm sàng đã được xử lý và tạo nhãn phân loại
+        DataFrame: the processed clinical data with the classification label
     """
-    # Đọc file CSV và chuyển đổi cột 'did_acc' thành string để tránh lỗi định dạng
+    # Read the CSV and convert column 'did_acc' to string to avoid format errors
     df = pd.read_csv(path, converters = {'did_acc':str})
     
-    # Tạo cột 'main_index' từ cột được chỉ định và chuyển đổi thành string
+    # Create column 'main_index' from the given column and convert it to string
     df['main_index'] = df[main_index_col].astype(str)
     
-    # Đặt 'main_index' làm index chính của DataFrame
+    # Set 'main_index' as the main index of the DataFrame
     df = df.set_index('main_index')
     
-    # Lọc chỉ lấy các bệnh nhân có trong cohort (loại bỏ các index NaN)
+    # Keep only the patients in the cohort (drop NaN index values)
     df = df.loc[cohort.index.dropna()]
 
-    # Chuyển đổi cột 'halo_tumor_quality' thành float, bỏ qua các giá trị không thể chuyển đổi
+    # Convert column 'halo_tumor_quality' to float, ignoring values that cannot be converted
     df['halo_tumor_quality'] = df['halo_tumor_quality'].astype(float, errors='ignore')
 
-    # Xử lý cột 'pack_years' (số năm hút thuốc): gán 0.0 cho các giá trị không phải số
+    # Column 'pack_years' (smoking history): set 0.0 for every value that is not a whole number
     df.loc [~df['pack_years'].str.isnumeric(), 'pack_years'] = 0.0
 
-    # Tạo nhãn phân loại: mặc định tất cả bệnh nhân có label = 1 (KHÔNG đáp ứng, SD/POD)
+    # Classification label: by default every patient has label = 1 (NO response, SD/POD)
     df.loc  [ :, 'label' ] = 1
 
-    # Bệnh nhân có BOR = 1 (CR - đáp ứng hoàn toàn) → label = 0 (ĐÁP ỨNG)
+    # Patients with BOR = 1 (CR, complete response) -> label = 0 (RESPONSE)
     df.loc  [ df['bor'] == 1, 'label' ] = 0
 
-    # Bệnh nhân có BOR = 2 (PR - đáp ứng một phần) → label = 0 (ĐÁP ỨNG)
+    # Patients with BOR = 2 (PR, partial response) -> label = 0 (RESPONSE)
     df.loc  [ df['bor'] == 2, 'label' ] = 0
 
-    # In thống kê: tổng số bệnh nhân và số bệnh nhân có label = 0 (ĐÁP ỨNG)
+    # Print: total number of patients and number with label = 0 (RESPONSE)
     print (len(df), sum(df['label'] == 0 ))
     
-    # Trả về DataFrame đã được xử lý
+    # Return the processed DataFrame
     return df
 
 def get_id_table():
@@ -518,18 +518,18 @@ def get_radiology_table(table_name):
 
 def decorate_with_site_index(df):
     """
-    Gắn nhãn VỊ TRÍ tổn thương (site) cho bảng radiomics dạng dài.
+    Attach the lesion SITE label to the long-format radiomics table.
 
-    Dữ liệu radiomics gốc đánh số tổn thương bằng 'lesion_index' (1..6). Hàm này
-    gom các lesion_index đó thành 3 nhóm vị trí giải phẫu và thay 'lesion_index'
-    bằng cột 'site' để các bước sau tách modality theo vị trí (PC/PL/LN).
-    Quy ước: 1,2 = PC (phổi chính/primary), 3,4 = PL (màng phổi/pleural),
-    5,6 = LN (hạch/lymph node).
+    The original radiomics data number lesions with 'lesion_index' (1..6). This function
+    groups those lesion_index values into 3 anatomical sites and replaces 'lesion_index'
+    with a 'site' column so later steps can split modalities by site (PC/PL/LN).
+    Convention: 1,2 = PC (primary / parenchymal lung), 3,4 = PL (pleural),
+    5,6 = LN (lymph node).
 
     ---------------------------------------------------------------------------
-    VÍ DỤ DỮ LIỆU (giả sử mỗi tổn thương có 2 feature: firstorder_Mean, glcm_...)
+    DATA EXAMPLE (assume each lesion has 2 features: firstorder_Mean, glcm_...)
 
-    TRƯỚC (df đầu vào) — index = (main_index, job_tag, lesion_index):
+    BEFORE (input df), index = (main_index, job_tag, lesion_index):
         main_index  job_tag              lesion_index | firstorder_Mean  glcm_...
         R-101       filtered-radiomics   1            | 12.3             0.45
         R-101       filtered-radiomics   3            | 8.7              0.51
@@ -537,38 +537,38 @@ def decorate_with_site_index(df):
         R-102       filtered-radiomics   1            | 15.0             0.40
         R-102       filtered-radiomics   2            | 14.2             0.42
 
-    SAU (df trả về) — 'lesion_index' được thay bằng 'site':
+    AFTER (returned df), 'lesion_index' is replaced by 'site':
         main_index  job_tag              site | firstorder_Mean  glcm_...
-        R-101       filtered-radiomics   PC   | 12.3             0.45   (từ lesion 1)
-        R-102       filtered-radiomics   PC   | 15.0             0.40   (từ lesion 1)
-        R-102       filtered-radiomics   PC   | 14.2             0.42   (từ lesion 2)
-        R-101       filtered-radiomics   PL   | 8.7              0.51   (từ lesion 3)
-        R-101       filtered-radiomics   LN   | 5.1              0.60   (từ lesion 5)
+        R-101       filtered-radiomics   PC   | 12.3             0.45   (from lesion 1)
+        R-102       filtered-radiomics   PC   | 15.0             0.40   (from lesion 1)
+        R-102       filtered-radiomics   PC   | 14.2             0.42   (from lesion 2)
+        R-101       filtered-radiomics   PL   | 8.7              0.51   (from lesion 3)
+        R-101       filtered-radiomics   LN   | 5.1              0.60   (from lesion 5)
 
-    → lesion 1,2 gộp thành site=PC; 3,4 → PL; 5,6 → LN. Giá trị feature giữ
-      nguyên, chỉ đổi nhãn định danh tổn thương từ số sang tên vị trí giải phẫu.
+    -> lesions 1,2 become site=PC; 3,4 -> PL; 5,6 -> LN. Feature values are
+      unchanged; only the lesion label changes from a number to an anatomical site.
     ---------------------------------------------------------------------------
     """
-    # Chuẩn hoá index về đúng 3 cấp (bệnh nhân, loại job radiomics, số thứ tự tổn thương)
+    # Normalise the index to exactly 3 levels (patient, radiomics job type, lesion number)
     df = df.reset_index().set_index(['main_index', 'job_tag', 'lesion_index'])
 
-    # Đưa index trở lại thành cột thường để lọc bằng boolean mask theo 'lesion_index'
+    # Move the index back to ordinary columns so we can filter with a boolean mask on 'lesion_index'
     df_main_index = df.reset_index()
 
-    # Tách 3 nhóm tổn thương theo lesion_index: mỗi vị trí gồm 2 tổn thương
+    # Split into 3 lesion groups by lesion_index: each site has 2 lesions
     data_table_RF_PA = df_main_index[ (df_main_index['lesion_index'] == 1) | (df_main_index['lesion_index'] == 2)]  # PC
     data_table_RF_PL = df_main_index[ (df_main_index['lesion_index'] == 3) | (df_main_index['lesion_index'] == 4)]  # PL
     data_table_RF_LN = df_main_index[ (df_main_index['lesion_index'] == 5) | (df_main_index['lesion_index'] == 6)]  # LN
 
-    # Gán tên vị trí cho từng nhóm (dùng .loc để tránh SettingWithCopyWarning)
-    data_table_RF_PA.loc[:,'site'] = 'PC'   # primary / phổi
-    data_table_RF_PL.loc[:,'site'] = 'PL'   # pleural / màng phổi
-    data_table_RF_LN.loc[:,'site'] = 'LN'   # lymph node / hạch
+    # Name the site of each group (use .loc to avoid SettingWithCopyWarning)
+    data_table_RF_PA.loc[:,'site'] = 'PC'   # primary / parenchymal
+    data_table_RF_PL.loc[:,'site'] = 'PL'   # pleural
+    data_table_RF_LN.loc[:,'site'] = 'LN'   # lymph node
 
-    # Ghép 3 nhóm lại, rồi đặt index mới theo 'site' (thay cho 'lesion_index')
+    # Concatenate the 3 groups and set the new index with 'site' (instead of 'lesion_index')
     df_sites = pd.concat([data_table_RF_PA, data_table_RF_PL, data_table_RF_LN]).reset_index().set_index(['main_index', 'job_tag', 'site'])
 
-    # Bỏ cột 'index' thừa sinh ra bởi reset_index() ở trên
+    # Drop the extra 'index' column created by reset_index() above
     df_sites = df_sites.drop(columns="index")
 
     return df_sites
@@ -596,99 +596,99 @@ def prepare_rad_modality(df_dict, df, modality_mask, sites, l_idx, name):
 
 def prepare_rad_modality_by_size(df_dict, df, modality_mask, sites, name, sort='lesion_index', ascending=True, reduce=False):
     """
-    Tạo MỘT modality radiomics từ một (hoặc nhiều) vị trí tổn thương, bằng cách
-    chọn ĐÚNG 1 tổn thương đại diện cho mỗi bệnh nhân.
+    Build ONE radiomics modality from one (or several) lesion sites by
+    selecting EXACTLY 1 representative lesion per patient.
 
-    Một bệnh nhân có thể có nhiều tổn thương ở cùng vị trí (vd 2 tổn thương PC).
-    Model cần đúng 1 vector đặc trưng / bệnh nhân / modality, nên hàm giữ lại
-    tổn thương "đứng đầu" sau khi sắp xếp theo tiêu chí `sort` (mặc định là
-    lesion_index nhỏ nhất; đặt sort='original_shape_VoxelVolume', ascending=False
-    để lấy tổn thương TO nhất — đúng như tên hàm "by_size").
+    A patient may have several lesions at the same site (e.g. 2 PC lesions).
+    The model needs exactly 1 feature vector per patient per modality, so the function keeps
+    the "top" lesion after sorting by the `sort` criterion (by default the
+    lowest lesion_index; set sort='original_shape_VoxelVolume', ascending=False
+    to take the LARGEST lesion, as the name "by_size" suggests).
 
-    Hàm cập nhật TẠI CHỖ:
-      - df_dict[name]       : DataFrame đặc trưng radiomics (1 dòng / bệnh nhân),
-                              chỉ gồm cột numeric, đã căn theo modality_mask.
-      - modality_mask[name] : cột bool đánh dấu bệnh nhân nào CÓ modality này.
-    Trả về `modality_site_full` (bảng đầy đủ mọi tổn thương, để tham chiếu/QC).
+    The function updates IN PLACE:
+      - df_dict[name]       : DataFrame of radiomics features (1 row per patient),
+                              numeric columns only, aligned to modality_mask.
+      - modality_mask[name] : bool column marking which patients HAVE this modality.
+    Returns `modality_site_full` (the full table of all lesions, for reference/QC).
 
-    Tham số:
-      df           : bảng radiomics đã gắn site (đầu ra của decorate_with_site_index)
-      sites        : vị trí cần lấy, vd 'PC' hoặc ['PC','PL']
-      name         : tên modality để lưu vào df_dict / modality_mask
-      sort         : cột dùng để xếp hạng chọn tổn thương đại diện
-      ascending    : True=lấy giá trị nhỏ nhất, False=lấy lớn nhất (vd thể tích)
-      reduce       : nếu True, thu gọn modality_site_full chỉ còn tổn thương được chọn
+    Parameters:
+      df           : radiomics table with sites attached (output of decorate_with_site_index)
+      sites        : site(s) to take, e.g. 'PC' or ['PC','PL']
+      name         : modality name used in df_dict / modality_mask
+      sort         : column used to rank and pick the representative lesion
+      ascending    : True = take the smallest value, False = the largest (e.g. volume)
+      reduce       : if True, reduce modality_site_full to the selected lesions only
 
     ---------------------------------------------------------------------------
-    VÍ DỤ DỮ LIỆU  (gọi: prepare_rad_modality_by_size(d, df, mask, sites='PC',
-                    name='rad_lesion_pc')  -> mặc định sort='lesion_index')
+    DATA EXAMPLE  (call: prepare_rad_modality_by_size(d, df, mask, sites='PC',
+                    name='rad_lesion_pc')  -> default sort='lesion_index')
 
-    TRƯỚC  (df đầu vào — index 3 tầng (main_index, job_tag, site); mỗi BN có thể
-            có NHIỀU tổn thương ở cùng site PC):
+    BEFORE  (input df, 3-level index (main_index, job_tag, site); a patient may
+            have SEVERAL lesions at the same site PC):
         main_index job_tag              site | lesion_index  fo_Mean  glcm_Contrast
         R-101      filtered-radiomics   PC   | 1             12.3     0.45
-        R-101      filtered-radiomics   PC   | 2             11.0     0.48   <- BN R-101 có 2 tổn thương PC
+        R-101      filtered-radiomics   PC   | 2             11.0     0.48   <- patient R-101 has 2 PC lesions
         R-102      filtered-radiomics   PC   | 1             15.0     0.40
-        R-101      pertubation-radiomics PC  | 1             99.9     9.99   <- bị loại (không phải RAD_JOB_TAG)
-        (R-103 không có tổn thương PC nào)
+        R-101      pertubation-radiomics PC  | 1             99.9     9.99   <- dropped (not RAD_JOB_TAG)
+        (R-103 has no PC lesion)
 
     SAU:
-    (a) df_dict['rad_lesion_pc']  — ĐÚNG 1 dòng / bệnh nhân, index=main_index,
-        chỉ còn cột numeric (đã bỏ lesion_index, job_tag, site):
+    (a) df_dict['rad_lesion_pc']: EXACTLY 1 row per patient, index=main_index,
+        numeric columns only (lesion_index, job_tag, site removed):
             main_index | fo_Mean  glcm_Contrast
-            R-101      | 12.3     0.45     <- giữ lesion_index=1 (nhỏ nhất), bỏ lesion 2
+            R-101      | 12.3     0.45     <- keeps lesion_index=1 (lowest), drops lesion 2
             R-102      | 15.0     0.40
-            R-103      | NaN      NaN      <- có trong mask nhưng thiếu PC -> NaN
+            R-103      | NaN      NaN      <- in the mask but without PC -> NaN
 
-    (b) modality_mask['rad_lesion_pc']  — cột bool:
+    (b) modality_mask['rad_lesion_pc']: bool column:
             R-101 True | R-102 True | R-103 False
 
-    Nếu muốn lấy tổn thương TO nhất thay vì lesion nhỏ nhất, gọi với
+    To take the LARGEST lesion instead of the lowest lesion_index, call with
         sort='original_shape_VoxelVolume', ascending=False
-    -> khi đó R-101 sẽ giữ tổn thương có thể tích lớn nhất thay cho lesion_index=1.
+    -> R-101 then keeps the lesion with the largest volume instead of lesion_index=1.
     ---------------------------------------------------------------------------
     """
-    # Cho phép truyền 1 site dạng chuỗi ('PC') -> gói thành list ['PC']
+    # Allow a single site given as a string ('PC') -> wrap it in a list ['PC']
     if type(sites)==str: sites=[sites]
 
-    # Lọc chỉ các dòng thuộc (các) vị trí yêu cầu, dựa trên tầng index 'site'
+    # Keep only the rows of the requested site(s), using the 'site' index level
     df_site  = df[df.index.isin(sites, level='site')]
-    # Sao chép & hạ index xuống cột thường để thao tác tự do (bản đầy đủ mọi tổn thương)
+    # Copy & move the index to ordinary columns for free manipulation (full table of all lesions)
     modality_site_full = df_site.copy(deep=True).reset_index()
 
-    # Chỉ giữ radiomics gốc (RAD_JOB_TAG = 'filtered-radiomics'), bỏ bản perturbation
+    # Keep only the original radiomics (RAD_JOB_TAG = 'filtered-radiomics'), drop the perturbations
     modality_site = modality_site_full[(modality_site_full['job_tag']==RAD_JOB_TAG)]
 
-    # Đảm bảo cột name tồn tại trong modality_mask
+    # Make sure column name exists in modality_mask
     if name not in modality_mask.columns:
         modality_mask[name] = False
 
-    # Đánh dấu True cho mọi bệnh nhân có ít nhất 1 tổn thương ở vị trí này
+    # Mark True for every patient with at least 1 lesion at this site
     modality_mask.loc[modality_site.set_index('main_index').index, name] = True
 
-    # Chọn 1 tổn thương đại diện / bệnh nhân:
-    #   sort_values      -> xếp hạng theo tiêu chí (lesion_index / thể tích...)
-    #   drop_duplicates  -> giữ dòng ĐẦU TIÊN của mỗi main_index (tức tổn thương top-1)
-    #   join(...how=right)-> căn lại theo TẤT CẢ bệnh nhân trong mask (thiếu -> NaN)
+    # Pick 1 representative lesion per patient:
+    #   sort_values      -> rank by the criterion (lesion_index / volume ...)
+    #   drop_duplicates  -> keep the FIRST row of each main_index (the top-1 lesion)
+    #   join(...how=right)-> realign to ALL patients in the mask (missing -> NaN)
     modality_site = modality_site \
         .sort_values(sort, ascending=ascending)\
         .drop_duplicates(subset=['main_index'])\
         .set_index('main_index')\
         .join(modality_mask[name], how='right').drop(columns=name)
 
-    # (tuỳ chọn) Rút gọn bảng đầy đủ chỉ còn đúng các tổn thương đã được chọn
+    # (optional) Reduce the full table to the selected lesions only
     if reduce:
         modality_site_full = modality_site_full.set_index(['main_index', 'lesion_index']).loc[modality_site.reset_index().set_index(['main_index', 'lesion_index']).dropna().index].reset_index()
 
-    # In phân bố lesion_index đã chọn (QC: xem chủ yếu lấy tổn thương số mấy)
+    # Print the distribution of the selected lesion_index (QC: which lesion number is mostly taken)
     print (np.unique(  modality_site['lesion_index'].dropna(), return_counts=True))
-    # Bỏ cột định danh lesion_index, chỉ cần vector đặc trưng
+    # Drop the lesion_index identifier column; only the feature vector is needed
     modality_site = modality_site.drop(columns='lesion_index')
 
-    # Chỉ giữ lại các cột numeric, loại bỏ các cột string/object như 'job_tag', 'site', etc.
+    # Keep only numeric columns, dropping string/object columns such as 'job_tag', 'site', etc.
     modality_site = modality_site.select_dtypes(include=[np.number])
 
-    # Đặt index bản đầy đủ về main_index rồi lưu modality vào dict kết quả
+    # Set the index of the full table to main_index and store the modality in the result dict
     modality_site_full = modality_site_full.set_index('main_index')
     df_dict[name] = modality_site
 
@@ -699,7 +699,7 @@ def prepare_other_modalities(df_dict, df, modality_mask, name):
     # Set pathology
     df = df.copy(deep=True).reset_index().set_index('main_index')
     
-    # Đảm bảo cột name tồn tại trong modality_mask
+    # Make sure column name exists in modality_mask
     if name not in modality_mask.columns:
         modality_mask[name] = False
     
@@ -1001,131 +1001,131 @@ class AttentionMatrix(nn.Module):
 
     def setup_matrix(self):
         """ 
-        Khởi tạo các lớp linear cần thiết cho việc tính toán điểm rủi ro và điểm attention.
-        Phương thức này được gọi sau khi tất cả các modality đầu vào đã được thêm vào thông qua `add_channel`.
+        Create the linear layers needed to compute the risk scores and the attention scores.
+        Called after all input modalities have been added with `add_channel`.
         """
-        # ModuleList cho các lớp linear tính toán điểm rủi ro cho từng modality.
-        # Mỗi lớp linear sẽ ánh xạ các feature của một modality về một điểm rủi ro duy nhất.
+        # ModuleList of the linear layers computing the risk score of each modality.
+        # Each linear layer maps the features of one modality to a single risk score.
         self.l_attn_linears   = nn.ModuleList()
-        # ModuleList cho các lớp linear tính toán điểm attention thô.
-        # Các lớp này sẽ được sử dụng để tạo ma trận attention giữa các modality.
+        # ModuleList of the linear layers computing the raw attention scores.
+        # These layers are used to build the attention matrix between modalities.
         self.l_risk_linears   = nn.ModuleList()
-        # Lưu trữ số lượng feature của mỗi modality. Được sử dụng để chuẩn hóa điểm attention.
+        # Number of features of each modality. Used to normalise the attention scores.
         self.l_feature_factor = []
 
-        # Lặp qua các hình dạng (số lượng feature) của từng kênh (modality) đã được thêm vào.
+        # Loop over the shapes (number of features) of each added channel (modality).
         for channel_shape in self.input_channel_shapes:
-            # Thêm một lớp linear vào l_risk_linears cho modality hiện tại.
-            # Lớp này chuyển đổi `channel_shape` features thành 1 output (điểm rủi ro).
+            # Add a linear layer to l_risk_linears for the current modality.
+            # It maps `channel_shape` features to 1 output (the risk score).
             self.l_risk_linears.append(nn.Linear(channel_shape, 1))
-            # Lưu trữ số lượng feature của modality hiện tại để sử dụng cho chuẩn hóa attention.
+            # Store the number of features of the current modality for attention normalisation.
             self.l_feature_factor.append(torch.tensor([channel_shape]))
             
-            # Đối với mỗi modality đầu vào, chúng ta cần các lớp linear để tính toán 
-            # mức độ chú ý của nó đến TẤT CẢ các modality khác (bao gồm cả chính nó).
-            # Do đó, chúng ta thêm `n_input_channels` lớp linear vào l_attn_linears cho mỗi modality.
+            # For each input modality we need linear layers that compute
+            # how much attention it gives to ALL modalities (including itself).
+            # So we add `n_input_channels` linear layers to l_attn_linears for each modality.
             for j in range(self.n_input_channels):
                 self.l_attn_linears.append(nn.Linear(channel_shape, 1))
         
-        # Khởi tạo bias của tất cả các lớp linear về 0 để đơn giản hóa quá trình học ban đầu.
-        # Có thể tùy chỉnh cách khởi tạo bias tùy thuộc vào bài toán cụ thể.
+        # Initialise the bias of every linear layer to 0 to simplify early training.
+        # The bias initialisation can be changed for a specific problem.
         for m in self.l_attn_linears:  torch.nn.init.zeros_(m.bias)
         for m in self.l_risk_linears:  torch.nn.init.zeros_(m.bias)
             
-        # Tính toán tuple reshape cho việc chuyển đổi một danh sách các điểm attention 1D
-        # thành ma trận attention 3D (batch_size, n_modalities, n_modalities).
+        # Reshape tuple for turning a list of 1-D attention scores
+        # into a 3-D attention matrix (batch_size, n_modalities, n_modalities).
         self.reshape_tuple = (-1, self.n_input_channels, self.n_input_channels)
     
     def get_l2_weight_sum(self):
         return  torch.stack([p.norm(p=2) for n, p in self.named_parameters() if 'weight' in n]).sum() 
         
     def forward(self, inputs, mask):
-        # Khởi tạo các list để lưu trữ điểm rủi ro và điểm attention thô
+        # Lists that store the risk scores and the raw attention scores
         attn_reduced = []
         risk_reduced = []
         
         matrix_index = 0
         
         # --- MASKING ---
-        # mask (batch_size, n_modalities) cho biết modality nào có sẵn cho từng mẫu trong batch
+        # mask (batch_size, n_modalities) tells which modalities are available for each sample in the batch
         linear_mask  = mask
         
-        # Mở rộng mask 2D thành mask 3D (batch_size, n_modalities, n_modalities)
-        # để sử dụng cho ma trận attention.
+        # Expand the 2-D mask to a 3-D mask (batch_size, n_modalities, n_modalities)
+        # for use with the attention matrix.
         matrix_mask  = mask.reshape(-1, self.n_input_channels, 1).expand(-1, -1, self.n_input_channels)
 
-        # Nếu không cho phép attention chéo giữa các modality (cross-modality)
+        # If cross-modality attention is not allowed
         if not self.cross_modality_enabled:
 
-            # Tạo một ma trận đơn vị để chỉ giữ lại các phần tử trên đường chéo chính
-            # của ma trận attention, tức là mỗi modality chỉ attend đến chính nó.
+            # Build an identity matrix that keeps only the main diagonal
+            # of the attention matrix, i.e. each modality attends only to itself.
             identity_mask = torch.eye(self.n_input_channels)\
                 .reshape(1, self.n_input_channels, self.n_input_channels)\
                 .repeat(matrix_mask.shape[0], 1, 1)\
                 .to(mask.device)
 
-            # Áp dụng identity_mask để loại bỏ các phần tử ngoài đường chéo
+            # Apply identity_mask to remove the off-diagonal elements
             matrix_mask = identity_mask * matrix_mask
         
-        # --- TÍNH TOÁN ĐIỂM RỦI RO VÀ ATTENTION ---
-        # Vòng lặp ngoài: lặp qua từng modality đầu vào
+        # --- RISK AND ATTENTION SCORES ---
+        # Outer loop: over each input modality
         for channel_index, input_channel in enumerate(inputs):
             
-            # 1. TÍNH ĐIỂM RỦI RO (RISK SCORE)
-            # Mỗi modality có một lớp linear riêng (l_risk_linears) để tính điểm rủi ro
-            # từ các feature của nó. Đầu ra là một giá trị scalar cho mỗi mẫu.
+            # 1. RISK SCORE
+            # Each modality has its own linear layer (l_risk_linears) that computes the risk score
+            # from its features. The output is one scalar per sample.
             risk_reduced.append ( self.l_risk_linears[channel_index](input_channel) )
             
-            # Vòng lặp trong: tính toán ảnh hưởng của modality hiện tại lên tất cả các modality khác
+            # Inner loop: the influence of the current modality on every modality
             for j in range(self.n_input_channels):
                 
-                # 2. TÍNH ĐIỂM ATTENTION THÔ
-                # l_attn_linears chứa N*N lớp linear, tính toán điểm attention thô.
-                # Chia cho l_feature_factor (số lượng feature) để chuẩn hóa,
-                # tránh modality có nhiều feature hơn thì có điểm attention lớn hơn một cách không công bằng.
+                # 2. RAW ATTENTION SCORE
+                # l_attn_linears holds N*N linear layers that compute the raw attention scores.
+                # Divide by l_feature_factor (the number of features) to normalise,
+                # so that a modality with more features does not get an unfairly larger attention score.
                 attn_reduced.append ( self.l_attn_linears[matrix_index](input_channel) / self.l_feature_factor[channel_index].to(input_channel.device) )
                 
                 matrix_index += 1
         
-        # --- KẾT HỢP VÀ CHUẨN HÓA ---
-        # 3. KẾT HỢP ĐIỂM RỦI RO
-        # Ghép các điểm rủi ro từ list thành một tensor (batch_size, n_modalities)
+        # --- COMBINE AND NORMALISE ---
+        # 3. COMBINE THE RISK SCORES
+        # Stack the risk scores from the list into a tensor (batch_size, n_modalities)
         risk_scores  = torch.cat( risk_reduced, axis=1 )
-        # Áp dụng hàm tanh để đưa điểm rủi ro về khoảng [-1, 1] và áp dụng mask
-        # để đảm bảo các modality không có sẵn có điểm rủi ro bằng 0.
+        # Apply tanh to bring the risk scores into [-1, 1] and apply the mask
+        # so that unavailable modalities have a risk score of 0.
         risk_weights = linear_mask * self.tanh ( risk_scores ) # r_i = tanh(R)
         
-        # 4. TẠO MA TRẬN ATTENTION
-        # Ghép các điểm attention thô và reshape thành ma trận 3D (batch_size, n_modalities, n_modalities)
+        # 4. BUILD THE ATTENTION MATRIX
+        # Stack the raw attention scores and reshape them into a 3-D matrix (batch_size, n_modalities, n_modalities)
         attn_matrix = torch.cat( attn_reduced, axis=1 ).reshape(self.reshape_tuple)
-        # Áp dụng hàm softplus để đảm bảo các điểm attention không âm và áp dụng matrix_mask.
+        # Apply softplus so the attention scores are non-negative, and apply matrix_mask.
         attn_matrix = matrix_mask * self.softplus ( attn_matrix )
         
-        # 5. TÍNH ĐIỂM ATTENTION CUỐI CÙNG CHO MỖI MODALITY
-        # Tổng hợp các điểm attention theo cột (dim=1) để có điểm attention tổng hợp cho mỗi modality.
-        # attn_matrix[b, i, j] là "sự chú ý mà modality j dành cho modality i".
-        # .sum(dim=1) là tổng hợp tất cả sự chú ý mà một modality nhận được từ các modality khác (và chính nó).
+        # 5. FINAL ATTENTION SCORE OF EACH MODALITY
+        # Sum the attention scores over dim=1 to get one aggregated attention score per modality.
+        # attn_matrix[b, i, j] is "the attention modality j gives to modality i".
+        # .sum(dim=1) aggregates all the attention a modality receives from the others (and from itself).
         attn_scores = linear_mask * attn_matrix.sum(dim=1)
         
-        # 6. CHUẨN HÓA TRỌNG SỐ ATTENTION (ATTENTION WEIGHT)
-        # Sử dụng L1-normalize (tương tự softmax) để các trọng số attention của các modality có sẵn
-        # có tổng bằng 1. Đây là các trọng số a_i cuối cùng.
+        # 6. NORMALISE THE ATTENTION WEIGHTS
+        # L1-normalise (similar to softmax) so that the attention weights of the available modalities
+        # sum to 1. These are the final weights a_i.
         attn_weight = F.normalize(attn_scores, p=1) # Attention a_i = score_i / sum(score_i)
             
-        # --- TÍNH TOÁN CHO REGULARIZATION ---
-        # Tính norm L2 của ma trận attention và vector điểm rủi ro.
-        # Các giá trị này có thể được dùng trong hàm loss để phạt các trọng số lớn, giúp mô hình tránh overfitting.
+        # --- FOR REGULARIZATION ---
+        # L2 norms of the attention matrix and of the risk score vector.
+        # They can be used in the loss to penalise large weights and help the model avoid overfitting.
         attn_norm   = attn_matrix.norm(p=2, dim=(1,2)).mean()
         risk_norm   = risk_scores.norm(p=2, dim=( 1 )).mean()
 
-        # --- TÍNH TỔNG ĐIỂM RỦI RO CUỐI CÙNG ---
-        # 7. TÍNH ĐIỂM DỰ ĐOÁN CUỐI CÙNG
+        # --- FINAL TOTAL RISK SCORE ---
+        # 7. FINAL PREDICTED SCORE
         if self.attention_gate_enabled: 
-            # Điểm rủi ro cuối cùng là tổng có trọng số của các điểm rủi ro modality.
-            # Trọng số chính là các attention weight đã được chuẩn hóa.
+            # The final risk score is the weighted sum of the modality risk scores.
+            # The weights are the normalised attention weights.
             total_risk = torch.sum(risk_weights * attn_weight, dim=1) # Total Risk = sum (r_i * a_i)
         else:
-             # Nếu cổng attention bị tắt, chỉ cần tổng các điểm rủi ro (đã qua tanh).
+             # If the attention gate is off, simply sum the risk scores (after tanh).
              total_risk = torch.sum(risk_weights, dim=1)
 
         return total_risk, risk_weights, attn_weight, attn_norm, risk_norm
@@ -1135,11 +1135,11 @@ class AttentionMatrixOvO(nn.Module):
     """
     One-Versus-Others (OvO) Attention Mechanism
     
-    Khác với AttentionMatrix gốc, OvO attention tính toán attention weight cho mỗi modality
-    bằng cách so sánh nó với tất cả các modality khác (others). Điều này tạo ra một cơ chế
-    cạnh tranh (competitive) giữa các modality.
+    Unlike the original AttentionMatrix, OvO attention computes the attention weight of each modality
+    by comparing it with all the other modalities (others). This creates a
+    competitive mechanism between modalities.
     
-    Attention weight cho modality i được tính:
+    The attention weight of modality i is computed as:
     attention_i = sigmoid(score_i - mean(score_others))
     """
     def __init__(self, attention_gate_enabled=True):
@@ -1182,16 +1182,16 @@ class AttentionMatrixOvO(nn.Module):
         
     def forward(self, inputs, mask):
         """
-        Forward pass với OvO attention mechanism
+        Forward pass with the OvO attention mechanism
         
         Args:
-            inputs: List of tensors, mỗi tensor là một modality [batch_size, n_features]
-            mask: Tensor [batch_size, n_modalities] chỉ ra modality nào có sẵn
+            inputs: list of tensors, each tensor is one modality [batch_size, n_features]
+            mask: Tensor [batch_size, n_modalities] telling which modalities are available
         
         Returns:
             total_risk: Combined risk score
-            risk_weights: Risk scores cho từng modality
-            attn_weight: Attention weights cho từng modality (OvO)
+            risk_weights: risk scores of each modality
+            attn_weight: attention weights of each modality (OvO)
             attn_norm: Attention norm (for regularization)
             risk_norm: Risk norm (for regularization)
         """
@@ -1200,68 +1200,68 @@ class AttentionMatrixOvO(nn.Module):
         
         linear_mask = mask  # [batch_size, n_modalities]
         
-        # Tính risk scores và attention scores cho từng modality
+        # Compute the risk scores and attention scores of each modality
         for channel_index, input_channel in enumerate(inputs):
-            # Risk score cho modality này
+            # Risk score of this modality
             risk_reduced.append(self.l_risk_linears[channel_index](input_channel))
             
-            # Attention score cho modality này (sẽ được so sánh với others)
+            # Attention score of this modality (to be compared with the others)
             attn_score = self.l_attn_linears[channel_index](input_channel) / self.l_feature_factor[channel_index].to(input_channel.device)
             attn_scores_raw.append(attn_score)
         
-        # Stack các scores
+        # Stack the scores
         risk_scores = torch.cat(risk_reduced, axis=1)  # [batch_size, n_modalities]
         risk_weights = linear_mask * self.tanh(risk_scores)  # r_i = tanh(R)
         
         attn_scores_raw = torch.cat(attn_scores_raw, axis=1)  # [batch_size, n_modalities]
         
-        # OvO Attention: Mỗi modality được so sánh với tất cả các modality khác
+        # OvO attention: each modality is compared with all the other modalities
         # attention_i = sigmoid(score_i - mean(score_others))
         batch_size = attn_scores_raw.shape[0]
         n_modalities = attn_scores_raw.shape[1]
         
-        # Tạo mask để tính mean của các modality khác
-        # Với mỗi modality i, tính mean của tất cả modality j != i
+        # Build a mask to compute the mean of the other modalities
+        # For each modality i, compute the mean over all modalities j != i
         attn_ovo = []
         for i in range(n_modalities):
-            # Lấy score của modality i
+            # Score of modality i
             score_i = attn_scores_raw[:, i:i+1]  # [batch_size, 1]
             
-            # Tính mean của các modality khác (j != i)
-            # Tạo mask để loại bỏ modality i
+            # Mean of the other modalities (j != i)
+            # Mask that removes modality i
             others_mask = linear_mask.clone()
-            others_mask[:, i] = 0  # Loại bỏ modality i khỏi tính mean
+            others_mask[:, i] = 0  # remove modality i from the mean
             
-            # Tính mean của các modality khác (chỉ tính các modality có mask=1)
+            # Mean of the other modalities (only those with mask=1)
             score_others = attn_scores_raw.clone()
-            score_others[:, i] = 0  # Loại bỏ modality i
-            n_others = others_mask.sum(dim=1, keepdim=True)  # Số lượng modality khác có sẵn
-            n_others = torch.clamp(n_others, min=1)  # Tránh chia cho 0
+            score_others[:, i] = 0  # remove modality i
+            n_others = others_mask.sum(dim=1, keepdim=True)  # number of other available modalities
+            n_others = torch.clamp(n_others, min=1)  # avoid division by 0
             mean_others = (score_others * others_mask).sum(dim=1, keepdim=True) / n_others
             
             # OvO attention: sigmoid(score_i - mean_others)
-            # Nếu score_i > mean_others thì attention cao, ngược lại thấp
+            # If score_i > mean_others the attention is high, otherwise low
             ovo_score = self.sigmoid(score_i - mean_others)
             attn_ovo.append(ovo_score)
         
         attn_ovo_tensor = torch.cat(attn_ovo, dim=1)  # [batch_size, n_modalities]
         
-        # Apply mask và normalize
+        # Apply the mask and normalise
         attn_scores = linear_mask * self.softplus(attn_ovo_tensor)
-        attn_weight = F.normalize(attn_scores, p=1, dim=1)  # Normalize để tổng = 1
+        attn_weight = F.normalize(attn_scores, p=1, dim=1)  # normalise so the weights sum to 1
         
-        # Tính norms cho regularization
+        # Norms for regularization
         attn_norm = attn_scores.norm(p=2, dim=1).mean()
         risk_norm = risk_scores.norm(p=2, dim=1).mean()
         
-        # Combine risk với attention weights
+        # Combine the risks with the attention weights
         if self.attention_gate_enabled: 
             total_risk = torch.sum(risk_weights * attn_weight, dim=1)  # Total Risk = sum (r_i * a_i)
         else:
             total_risk = torch.sum(risk_weights, dim=1)
         
-        # Trả về mixing_matrix tương thích với interface gốc (dùng cho visualization)
-        # Tạo một ma trận 3D để tương thích với interface gốc
+        # Return a mixing_matrix compatible with the original interface (used for visualization)
+        # Build a 3-D matrix for compatibility with the original interface
         mixing_matrix = attn_weight.unsqueeze(2).expand(-1, -1, n_modalities) * attn_weight.unsqueeze(1).expand(-1, n_modalities, -1)
         
         return total_risk, risk_weights, mixing_matrix, attn_norm, risk_norm
@@ -1269,10 +1269,10 @@ class AttentionMatrixOvO(nn.Module):
 
 class AttentionMatrixOvO_Softmax(nn.Module):
     """
-    One-Versus-Others (OvO) Attention Mechanism với Softmax
+    One-Versus-Others (OvO) attention mechanism with softmax
     
-    Khác với AttentionMatrixOvO dùng sigmoid, phiên bản này dùng softmax.
-    Công thức: softmax(score_i - mean(score_others)) cho tất cả modalities cùng lúc.
+    Unlike AttentionMatrixOvO, which uses a sigmoid, this version uses softmax.
+    Formula: softmax(score_i - mean(score_others)) over all modalities at once.
     """
     def __init__(self, attention_gate_enabled=True):
         super(AttentionMatrixOvO_Softmax, self).__init__()
@@ -1320,7 +1320,7 @@ class AttentionMatrixOvO_Softmax(nn.Module):
         batch_size = attn_scores_raw.shape[0]
         n_modalities = attn_scores_raw.shape[1]
         
-        # Tính tất cả differences cùng lúc
+        # Compute all differences at once
         ovo_differences = []
         for i in range(n_modalities):
             score_i = attn_scores_raw[:, i:i+1]
@@ -1338,7 +1338,7 @@ class AttentionMatrixOvO_Softmax(nn.Module):
         ovo_differences_masked = ovo_differences_tensor.clone()
         ovo_differences_masked[linear_mask == 0] = -1e9
         
-        # Softmax: attention weights tổng = 1 ngay từ đầu
+        # Softmax: the attention weights sum to 1 from the start
         attn_weight = self.softmax(ovo_differences_masked)
         attn_weight = attn_weight * linear_mask
         attn_weight = attn_weight / (attn_weight.sum(dim=1, keepdim=True) + 1e-9)
@@ -1397,16 +1397,16 @@ class MultiModalDynamicModel(nn.Module):
         
         for i, X in enumerate(l_X_INPUTS):
             
-            # Đảm bảo X chỉ chứa các cột numeric
-            # Nếu X là DataFrame, chỉ lấy các cột numeric
+            # Make sure X contains numeric columns only
+            # If X is a DataFrame, keep only its numeric columns
             if isinstance(X, pd.DataFrame):
                 X = X.select_dtypes(include=[np.number]).values
             elif isinstance(X, np.ndarray):
-                # Kiểm tra xem có giá trị không phải số không
+                # Check whether there are non-numeric values
                 try:
                     X = X.astype(np.float64)
                 except (ValueError, TypeError):
-                    # Nếu có lỗi, thử convert từng cột
+                    # On error, try converting column by column
                     X_clean = []
                     for col_idx in range(X.shape[1]):
                         try:
@@ -1418,7 +1418,7 @@ class MultiModalDynamicModel(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
             
             if i in self.noscale: 
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1481,7 +1481,7 @@ class MultiModalDynamicModel(nn.Module):
         arr_MASK   = copy.deepcopy(arr_MASK)
         
         for i, X in enumerate(l_X_INPUTS):
-            # Đảm bảo X chỉ chứa các cột numeric
+            # Make sure X contains numeric columns only
             if isinstance(X, pd.DataFrame):
                 X = X.select_dtypes(include=[np.number]).values
             elif isinstance(X, np.ndarray):
@@ -1499,7 +1499,7 @@ class MultiModalDynamicModel(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
             
             if i in self.noscale: 
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1519,7 +1519,7 @@ class MultiModalDynamicModel(nn.Module):
         arr_MASK   = copy.deepcopy(arr_MASK)
         
         for i, X in enumerate(l_X_INPUTS):
-            # Đảm bảo X chỉ chứa các cột numeric
+            # Make sure X contains numeric columns only
             if isinstance(X, pd.DataFrame):
                 X = X.select_dtypes(include=[np.number]).values
             elif isinstance(X, np.ndarray):
@@ -1537,7 +1537,7 @@ class MultiModalDynamicModel(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
             
             if i in self.noscale: 
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1563,9 +1563,9 @@ class MultiModalDynamicModel(nn.Module):
 
 class MultiModalDynamicModelOvO(nn.Module):
     """
-    MultiModalDynamicModel với One-Versus-Others Attention Mechanism
+    MultiModalDynamicModel with the One-Versus-Others attention mechanism
     
-    Tương tự MultiModalDynamicModel nhưng sử dụng AttentionMatrixOvO thay vì AttentionMatrix.
+    Same as MultiModalDynamicModel but uses AttentionMatrixOvO instead of AttentionMatrix.
     """
     def __init__(self, epochs=100, alpha=1.0, beta=1.0, lr=0.01, hidden_factor = 2, class_weight='balanced', print_on=50, no_scale=[], attention_gate_enabled=True):
         super(MultiModalDynamicModelOvO, self).__init__()
@@ -1604,16 +1604,16 @@ class MultiModalDynamicModelOvO(nn.Module):
         
         for i, X in enumerate(l_X_INPUTS):
             
-            # Đảm bảo X chỉ chứa các cột numeric
-            # Nếu X là DataFrame, chỉ lấy các cột numeric
+            # Make sure X contains numeric columns only
+            # If X is a DataFrame, keep only its numeric columns
             if isinstance(X, pd.DataFrame):
                 X = X.select_dtypes(include=[np.number]).values
             elif isinstance(X, np.ndarray):
-                # Kiểm tra xem có giá trị không phải số không
+                # Check whether there are non-numeric values
                 try:
                     X = X.astype(np.float64)
                 except (ValueError, TypeError):
-                    # Nếu có lỗi, thử convert từng cột
+                    # On error, try converting column by column
                     X_clean = []
                     for col_idx in range(X.shape[1]):
                         try:
@@ -1625,7 +1625,7 @@ class MultiModalDynamicModelOvO(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
             
             if i in self.noscale: 
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1685,7 +1685,7 @@ class MultiModalDynamicModelOvO(nn.Module):
         arr_MASK   = copy.deepcopy(arr_MASK)
         
         for i, X in enumerate(l_X_INPUTS):
-            # Đảm bảo X chỉ chứa các cột numeric
+            # Make sure X contains numeric columns only
             if isinstance(X, pd.DataFrame):
                 X = X.select_dtypes(include=[np.number]).values
             elif isinstance(X, np.ndarray):
@@ -1703,7 +1703,7 @@ class MultiModalDynamicModelOvO(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
             
             if i in self.noscale: 
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1723,7 +1723,7 @@ class MultiModalDynamicModelOvO(nn.Module):
         arr_MASK   = copy.deepcopy(arr_MASK)
         
         for i, X in enumerate(l_X_INPUTS):
-            # Đảm bảo X chỉ chứa các cột numeric
+            # Make sure X contains numeric columns only
             if isinstance(X, pd.DataFrame):
                 X = X.select_dtypes(include=[np.number]).values
             elif isinstance(X, np.ndarray):
@@ -1741,7 +1741,7 @@ class MultiModalDynamicModelOvO(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
             
             if i in self.noscale: 
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1754,7 +1754,7 @@ class MultiModalDynamicModelOvO(nn.Module):
 
         output, risk_scores, mixing_matrix, ar2, rr2 = self.dyam(l_X_INPUTS, mask)
         
-        # mixing_matrix từ OvO đã là 3D [batch_size, n_modalities, n_modalities]
+        # The OvO mixing_matrix is already 3-D [batch_size, n_modalities, n_modalities]
         attention_share = share_factor.unsqueeze(2) * mixing_matrix
         
         return output.detach().cpu().numpy(), risk_scores.detach().cpu().numpy(), mixing_matrix.detach().cpu().numpy(), attention_share.detach().cpu().numpy()
@@ -1762,10 +1762,10 @@ class MultiModalDynamicModelOvO(nn.Module):
 
 class MultiModalDynamicModelOvO_Softmax(nn.Module):
     """
-    MultiModalDynamicModel với OvO Attention sử dụng Softmax.
+    MultiModalDynamicModel with OvO attention using softmax.
 
-    Tương tự `MultiModalDynamicModelOvO` nhưng dùng `AttentionMatrixOvO_Softmax`
-    thay vì `AttentionMatrixOvO` (sigmoid).
+    Same as `MultiModalDynamicModelOvO` but uses `AttentionMatrixOvO_Softmax`
+    instead of `AttentionMatrixOvO` (sigmoid).
     """
     def __init__(self, epochs=100, alpha=1.0, beta=1.0, lr=0.01, hidden_factor=2,
                  class_weight='balanced', print_on=50, no_scale=[], attention_gate_enabled=True):
@@ -1815,7 +1815,7 @@ class MultiModalDynamicModelOvO_Softmax(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
 
             if i in self.noscale:
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1881,7 +1881,7 @@ class MultiModalDynamicModelOvO_Softmax(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
 
             if i in self.noscale:
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -1915,7 +1915,7 @@ class MultiModalDynamicModelOvO_Softmax(nn.Module):
                     if len(X_clean) > 0:
                         X = np.column_stack(X_clean)
                     else:
-                        raise ValueError(f"Modality {i} không có cột numeric nào hợp lệ")
+                        raise ValueError(f"Modality {i} has no valid numeric column")
 
             if i in self.noscale:
                 l_X_INPUTS[i] = torch.tensor(np.nan_to_num(X)).float().to(self.device)
@@ -2536,44 +2536,44 @@ def set_global_seed(seed=42):
 
 def train(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_params, folds=10, seed=42):
     set_global_seed(seed)
-#     Hàm train này dùng để huấn luyện mô hình đa nguồn (MultiModalDynamicModel) với kiểm định chéo (cross-validation) trên nhiều loại đặc trưng (modality) cùng lúc. Giải thích từng bước:
+#     The train function trains the multimodal model (MultiModalDynamicModel) with cross-validation over several feature types (modalities) at once. Step by step:
 
-# Khởi tạo biến lưu kết quả:
+# Initialise the result variables:
 
-# l_v_scores, l_v_labels: lưu điểm dự đoán và nhãn thực tế cho từng mẫu ở các fold.
-# d_summarys_all: dictionary lưu thông tin chi tiết cho từng mẫu (nhãn, điểm dự đoán, fold, risk, attention, share).
-# df_coef_agg: tổng hợp hệ số mô hình của từng fold.
-# Thiết lập số fold:
+# l_v_scores, l_v_labels: predicted scores and true labels of every sample across the folds.
+# d_summarys_all: dictionary with the details of every sample (label, predicted score, fold, risk, attention, share).
+# df_coef_agg: model coefficients aggregated over the folds.
+# Number of folds:
 
-# Nếu folds là 'LOO' (Leave-One-Out), số fold bằng số mẫu.
-# Thiết lập kiểm định chéo:
+# If folds is 'LOO' (leave-one-out), the number of folds equals the number of samples.
+# Cross-validation setup:
 
-# Tạo đối tượng KFold để chia dữ liệu thành các fold.
-# Lặp qua từng fold kiểm định chéo:
+# Create a KFold object to split the data into folds.
+# Loop over the cross-validation folds:
 
-# Tạo bản sao của danh sách DataFrame đặc trưng cho từng modality.
-# Chia dữ liệu thành tập huấn luyện (train_px) và kiểm tra (valid_px).
-# Áp dụng bộ lọc đặc trưng (nếu có) cho từng modality bằng hàm l1_filter_features_list.
-# Trích xuất đặc trưng, mask, và nhãn cho tập huấn luyện và kiểm tra.
-# Huấn luyện mô hình:
+# Copy the list of feature DataFrames of each modality.
+# Split the data into a training set (train_px) and a test set (valid_px).
+# Apply the feature filter (if any) to each modality with l1_filter_features_list.
+# Extract the features, mask and labels of the training and test sets.
+# Train the model:
 
-# Khởi tạo mô hình MultiModalDynamicModel với các tham số truyền vào.
-# Huấn luyện mô hình trên dữ liệu huấn luyện.
-# Lấy hệ số mô hình và tổng hợp vào df_coef_agg.
-# Dự đoán và lưu kết quả:
+# Create a MultiModalDynamicModel with the given parameters.
+# Train it on the training data.
+# Get the model coefficients and add them to df_coef_agg.
+# Predict and store the results:
 
-# Dự đoán điểm xác suất cho tập kiểm tra.
-# Lưu điểm dự đoán và nhãn thực tế.
-# Lấy các giá trị risk, attention, share cho từng modality và lưu vào d_summarys_all cho từng mẫu.
-# Tính AUC và khoảng tin cậy:
+# Predict the scores of the test set.
+# Store the predicted scores and the true labels.
+# Get the risk, attention and share of each modality and store them in d_summarys_all for every sample.
+# AUC and confidence interval:
 
-# Nếu có cả hai lớp (0 và 1) trong nhãn, tính AUC và khoảng tin cậy bằng hàm auc_roc_ci.
-# In ra kết quả AUC cho fold cuối cùng.
-# Trả về kết quả:
+# If both classes (0 and 1) are present, compute the AUC and its confidence interval with auc_roc_ci.
+# Print the AUC after the last fold.
+# Return:
 
-# Trả về DataFrame tổng hợp kết quả dự đoán và DataFrame tổng hợp hệ số mô hình cho các fold.
-# Ý nghĩa:
-# Hàm này giúp huấn luyện và đánh giá mô hình đa nguồn với kiểm định chéo, đồng thời kiểm soát việc chọn lọc đặc trưng cho từng modality, lưu lại hệ số mô hình và kết quả dự đoán chi tiết (bao gồm risk, attention, share) cho từng mẫu. Phù hợp cho các bài toán phân tích dữ liệu y học đa nguồn, nơi cần kiểm tra độ ổn định và ý nghĩa của từng đặc trưng.
+# A DataFrame with the predictions and a DataFrame with the model coefficients of the folds.
+# Purpose:
+# Trains and evaluates the multimodal model with cross-validation, controls feature selection for each modality, and stores the model coefficients and the detailed predictions (risk, attention, share) of every sample. Suited to multimodal medical data analysis, where the stability and meaning of each feature need to be checked.
     l_v_scores = []
     l_v_labels = []
     d_summarys_all = {}
@@ -2642,9 +2642,9 @@ def train(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_params
 def train_ovo(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_params, folds=10, seed=42):
     set_global_seed(seed)
     """
-    Hàm train với mô hình OvO (One-Versus-Others) Attention
+    train function with the OvO (One-Versus-Others) attention model
     
-    Tương tự hàm train() nhưng sử dụng MultiModalDynamicModelOvO thay vì MultiModalDynamicModel.
+    Same as train() but uses MultiModalDynamicModelOvO instead of MultiModalDynamicModel.
     """
     l_v_scores = []
     l_v_labels = []
@@ -2675,7 +2675,7 @@ def train_ovo(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_pa
         train_labels = outcomes.loc[train_px, 'label']
         valid_labels = outcomes.loc[valid_px, 'label'].values
 
-        # Loại bỏ cross_modality_enabled vì MultiModalDynamicModelOvO không hỗ trợ
+        # Remove cross_modality_enabled because MultiModalDynamicModelOvO does not support it
         model_params_ovo = {k: v for k, v in model_params.items() if k != 'cross_modality_enabled'}
         clf    = MultiModalDynamicModelOvO(**model_params_ovo)
         scores = clf.fit(train_feature_inputs, train_feature_mask, train_labels)
@@ -2715,10 +2715,10 @@ def train_ovo(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_pa
 
 def train_ovo_softmax(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_params, folds=10):
     """
-    Hàm train với mô hình OvO Softmax (One-Versus-Others với Softmax).
+    train function with the OvO softmax model (One-Versus-Others with softmax).
 
-    Tương tự `train_ovo()` nhưng sử dụng `MultiModalDynamicModelOvO_Softmax`
-    thay vì `MultiModalDynamicModelOvO` (sigmoid).
+    Same as `train_ovo()` but uses `MultiModalDynamicModelOvO_Softmax`
+    instead of `MultiModalDynamicModelOvO` (sigmoid).
     """
     l_v_scores = []
     l_v_labels = []
@@ -2786,10 +2786,10 @@ def train_gmu(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_pa
     """
     Train function for GMU (Gated Multimodal Units).
 
-    Tương tự `train_ovo_softmax()` nhưng sử dụng `MultiModalDynamicModelGMU`.
+    Same as `train_ovo_softmax()` but uses `MultiModalDynamicModelGMU`.
     Trong GMU:
-    - `attentions` là **gate values** (sigmoid) cho từng modality (batch, n_modalities)
-    - `shares` = gate values * số modality hiện diện (share_factor)
+    - `attentions` are the **gate values** (sigmoid) of each modality (batch, n_modalities)
+    - `shares` = gate values * number of present modalities (share_factor)
     """
     l_v_scores = []
     l_v_labels = []
@@ -2896,10 +2896,10 @@ def train_subsample(modality_list_in, modality_mask, outcomes, l1_dfs_filter, mo
 
 def train_subsample_ovo(modality_list_in, modality_mask, outcomes, l1_dfs_filter, model_params, folds=10):
     """
-    Hàm train_subsample với mô hình OvO (One-Versus-Others) Attention
+    train_subsample function with the OvO (One-Versus-Others) attention model
     
-    Tương tự train_subsample() nhưng sử dụng MultiModalDynamicModelOvO thay vì MultiModalDynamicModel.
-    Sử dụng ShuffleSplit để chia dữ liệu ngẫu nhiên 20 lần với test_size=0.1.
+    Same as train_subsample() but uses MultiModalDynamicModelOvO instead of MultiModalDynamicModel.
+    Uses ShuffleSplit to split the data randomly 20 times with test_size=0.1.
     """
     if folds=='LOO':
         folds=len(outcomes.index)
@@ -2933,7 +2933,7 @@ def train_subsample_ovo(modality_list_in, modality_mask, outcomes, l1_dfs_filter
         train_labels = outcomes.loc[train_px, 'label']
         valid_labels = outcomes.loc[valid_px, 'label'].values
 
-        # Loại bỏ cross_modality_enabled vì MultiModalDynamicModelOvO không hỗ trợ
+        # Remove cross_modality_enabled because MultiModalDynamicModelOvO does not support it
         model_params_ovo = {k: v for k, v in model_params.items() if k != 'cross_modality_enabled'}
         clf    = MultiModalDynamicModelOvO(**model_params_ovo)
         scores = clf.fit(train_feature_inputs, train_feature_mask, train_labels)
@@ -5414,37 +5414,37 @@ def make_general_violin_plot(df, df_clinical, ylims=None, units=None):
 
 
 def get_training_data(modal_list, modal_dict, df_mask, df_outcomes):
-#     Hàm get_training_data dùng để trích xuất dữ liệu đầu vào, mask, và nhãn (labels) cho các mẫu phù hợp từ nhiều nguồn đặc trưng (modalities) khác nhau, phục vụ cho việc huấn luyện mô hình.
+#     get_training_data extracts the inputs, the mask and the labels of the eligible samples from several feature sources (modalities), for model training.
 
-# Giải thích từng bước:
+# Step by step:
 
-# Tạo biểu thức chọn mẫu:
+# Build the selection expression:
 
-# select_expr là một chuỗi biểu thức logic, kết hợp các cột mask của từng modality trong modal_list bằng toán tử OR (|).
-# Ví dụ: nếu modal_list = ['A', 'B'], thì select_expr sẽ là df_mask['A'] | df_mask['B'].
-# Lấy chỉ số các mẫu phù hợp:
+# select_expr is a logical expression that combines the mask columns of the modalities in modal_list with OR (|).
+# Example: if modal_list = ['A', 'B'], select_expr is df_mask['A'] | df_mask['B'].
+# Indices of the eligible samples:
 
-# px_subset là index của các mẫu mà có ít nhất một modality trong modal_list (theo mask).
-# Trích xuất dữ liệu đặc trưng:
+# px_subset is the index of the samples that have at least one modality of modal_list (according to the mask).
+# Extract the feature data:
 
-# modality_INPUT_subset: danh sách các DataFrame đặc trưng tương ứng với từng modality, chỉ lấy các mẫu trong px_subset.
-# modality_MASK_subset: DataFrame mask cho các mẫu và các modality đã chọn.
-# outcomes_subset: nhãn kết quả (labels) cho các mẫu đã chọn.
-# Trả về:
+# modality_INPUT_subset: list of the feature DataFrames of each modality, restricted to the samples in px_subset.
+# modality_MASK_subset: mask DataFrame for the selected samples and modalities.
+# outcomes_subset: outcome labels of the selected samples.
+# Returns:
 
-# Trả về ba đối tượng: danh sách đặc trưng đầu vào, mask, và nhãn cho các mẫu phù hợp.
-# Ý nghĩa:
-# Hàm này giúp gom dữ liệu từ nhiều nguồn đặc trưng, chỉ lấy các mẫu có dữ liệu hợp lệ, để chuẩn bị cho bước huấn luyện hoặc đánh giá mô hình.
+# Three objects: the list of input features, the mask and the labels of the eligible samples.
+# Purpose:
+# Gathers data from several feature sources, keeping only samples with valid data, to prepare model training or evaluation.
     
-    # Kiểm tra xem tất cả modalities có trong modal_dict và df_mask không
+    # Check that all modalities are in modal_dict and df_mask
     missing_in_dict = [m for m in modal_list if m not in modal_dict]
     if missing_in_dict:
-        raise KeyError(f"Các modalities sau không có trong modality_dict: {missing_in_dict}")
+        raise KeyError(f"These modalities are not in modality_dict: {missing_in_dict}")
     
     missing_in_mask = [m for m in modal_list if m not in df_mask.columns]
     if missing_in_mask:
-        raise KeyError(f"Các modalities sau không có trong df_mask: {missing_in_mask}. "
-                      f"Hãy đảm bảo đã gọi prepare_rad_modality_by_size hoặc prepare_other_modalities trước đó.")
+        raise KeyError(f"These modalities are not in df_mask: {missing_in_mask}. "
+                      f"Make sure prepare_rad_modality_by_size or prepare_other_modalities was called first.")
     
     select_expr = ' | '.join([f"df_mask['{modality}']" for modality in modal_list])
     px_subset = eval(f"df_mask[({select_expr})].index")
@@ -6094,9 +6094,9 @@ def save_table_1D(df_clinical, df_genomic):
 # ─────────────────────────────────────────────────────────────
 
 def compute_cindex(summary_df, df_clinical, col='score'):
-    # Tính Harrell's C-index trên toàn bộ patients (pooled across folds).
-    # score cao = nguy cơ cao = PFS ngắn → negate trước khi truyền vào concordance_index.
-    # pfs_censor=1 nghĩa là event thực sự xảy ra (progression/death), 0 là censored.
+    # Harrell's C-index over all patients (pooled across folds).
+    # high score = high risk = short PFS -> negate before passing it to concordance_index.
+    # pfs_censor=1 means the event occurred (progression/death), 0 means censored.
     df = summary_df[[col]].join(df_clinical[['pfs', 'pfs_censor']], how='inner').dropna()
     return concordance_index(
         event_times=df['pfs'],
@@ -6106,9 +6106,9 @@ def compute_cindex(summary_df, df_clinical, col='score'):
 
 
 def compute_cindex_bootstrap(summary_df, df_clinical, n_boot=1000, col='score', seed=42):
-    # Bootstrap 95% CI cho C-index bằng cách resample patients với replacement.
-    # Dùng percentile method (2.5 / 97.5) — không giả định phân phối chuẩn.
-    # try/except bỏ qua các resample toàn tied (rất hiếm, gây lỗi lifelines).
+    # Bootstrap 95% CI for the C-index by resampling patients with replacement.
+    # Percentile method (2.5 / 97.5), no normality assumption.
+    # try/except skips resamples that are fully tied (very rare, they make lifelines fail).
     # Returns: (point_estimate, ci_lower, ci_upper)
     rng = np.random.default_rng(seed)
     df = summary_df[[col]].join(df_clinical[['pfs', 'pfs_censor']], how='inner').dropna()
@@ -6132,10 +6132,10 @@ def compute_cindex_bootstrap(summary_df, df_clinical, n_boot=1000, col='score', 
 
 def compare_cindex_bootstrap(df_a, df_b, df_clinical, n_boot=1000, seed=42):
     # Bootstrap p-value cho ΔC = C(model_b) - C(model_a).
-    # Null hypothesis: ΔC = 0 (hai model tương đương).
-    # p-value = tỉ lệ bootstrap resamples có |ΔC_boot| >= |ΔC_obs| (two-sided).
-    # Cả 2 summary_df phải có cột 'score'; join theo index bệnh nhân trước khi resample
-    # để đảm bảo so sánh trên đúng cùng 1 tập bệnh nhân mỗi lần.
+    # Null hypothesis: ΔC = 0 (the two models are equivalent).
+    # p-value = fraction of bootstrap resamples with |ΔC_boot| >= |ΔC_obs| (two-sided).
+    # Both summary_df must have a 'score' column; they are joined on the patient index before resampling
+    # so that every resample compares the same set of patients.
     # Returns: (obs_delta, p_value, list_of_boot_deltas)
     rng = np.random.default_rng(seed)
     df_combined = (
@@ -6169,11 +6169,11 @@ def compare_cindex_bootstrap(df_a, df_b, df_clinical, n_boot=1000, seed=42):
 
 
 def compute_cindex_per_fold(summary_df, df_clinical, col='score'):
-    # Tính C-index riêng cho từng fold trong 10-fold CV.
-    # Yêu cầu summary_df có cột 'fold' (được tạo tự động bởi train()).
-    # Cho phép paired statistical test (mỗi fold = 1 observation paired).
-    # CI 95% dùng t-distribution approximation trên 10 giá trị fold.
-    # Returns: dict với 'per_fold' (list 10 values), 'mean', 'std', 'ci_95' (tuple).
+    # C-index of each fold of the 10-fold CV.
+    # Requires a 'fold' column in summary_df (created automatically by train()).
+    # Allows a paired statistical test (each fold = 1 paired observation).
+    # 95% CI from a t-distribution approximation over the 10 fold values.
+    # Returns: dict with 'per_fold' (list of 10 values), 'mean', 'std', 'ci_95' (tuple).
     df = summary_df[[col, 'fold']].join(df_clinical[['pfs', 'pfs_censor']], how='inner').dropna()
 
     ci_per_fold = []
@@ -6197,9 +6197,9 @@ def compute_cindex_per_fold(summary_df, df_clinical, col='score'):
 
 
 def paired_cindex_test(summary_df_a, summary_df_b, df_clinical):
-    # Wilcoxon signed-rank test so sánh per-fold C-index của 2 models.
-    # Paired design: fold i của model A vs fold i của model B → loại bỏ fold-level variance.
-    # Wilcoxon được chọn thay t-test vì n=10 folds quá nhỏ để giả định phân phối chuẩn.
+    # Wilcoxon signed-rank test comparing the per-fold C-index of 2 models.
+    # Paired design: fold i of model A vs fold i of model B -> removes the fold-level variance.
+    # Wilcoxon rather than a t-test because n=10 folds is too small to assume normality.
     # Returns: (statistic, p_value, ci_a_per_fold, ci_b_per_fold)
     from scipy.stats import wilcoxon
     ci_a = compute_cindex_per_fold(summary_df_a, df_clinical)['per_fold']
@@ -6211,9 +6211,9 @@ def paired_cindex_test(summary_df_a, summary_df_b, df_clinical):
 # ── Prompt 2: Time-Dependent AUC + Multivariate Cox ──────────────────────────
 
 def compute_tdauc(summary_df, df_clinical, times=[6, 12, 18], col='score'):
-    # Time-dependent AUC (cumulative/dynamic) tại các mốc thời gian cụ thể.
-    # Dùng sksurv.metrics.cumulative_dynamic_auc (thư viện scikit-survival).
-    # times: list tháng, mặc định [6, 12, 18].
+    # Time-dependent AUC (cumulative/dynamic) at given time points.
+    # Uses sksurv.metrics.cumulative_dynamic_auc (scikit-survival).
+    # times: list of months, default [6, 12, 18].
     # Returns: dict {t: auc_t, ..., 'mean_auc': mean_auc}
     from sksurv.metrics import cumulative_dynamic_auc
     from sksurv.util import Surv
@@ -6223,13 +6223,13 @@ def compute_tdauc(summary_df, df_clinical, times=[6, 12, 18], col='score'):
     y = Surv.from_arrays(event=df['pfs_censor'].astype(bool), time=df['pfs'])
     risk_scores = df[col].values
 
-    # Chỉ giữ timepoints nằm trong range hợp lệ của data
+    # Keep only time points inside the valid range of the data
     t_min = df['pfs'].min()
     t_max = df['pfs'].max() * 0.98
     valid_times = [t for t in times if t_min < t < t_max]
     if not valid_times:
-        raise ValueError(f"Không có timepoint nào trong range ({t_min:.1f}, {t_max:.1f}). "
-                         f"Timepoints yêu cầu: {times}")
+        raise ValueError(f"No time point in the range ({t_min:.1f}, {t_max:.1f}). "
+                         f"Requested time points: {times}")
 
     auc_vals, mean_auc = cumulative_dynamic_auc(y, y, risk_scores, valid_times)
 
@@ -6239,9 +6239,9 @@ def compute_tdauc(summary_df, df_clinical, times=[6, 12, 18], col='score'):
 
 
 def generate_tdauc_comparison_plot(results_dict, times=[6, 12, 18], panel=None):
-    # Line plot: x=timepoint (tháng), y=AUC(t), mỗi line là 1 model.
+    # Line plot: x = time point (months), y = AUC(t), one line per model.
     # results_dict: {'model_name': tdauc_result_dict, ...}
-    # Chỉ vẽ các timepoints có trong data của từng model.
+    # Plot only the time points present in each model's data.
     fig, ax = plt.subplots(figsize=(8, 5))
     for model_name, result in results_dict.items():
         plot_times = [t for t in times if t in result]
@@ -6265,9 +6265,9 @@ def compute_multivariate_cox(summary_df, df_clinical,
                               covariates=['age', 'ecog', 'albumin', 'dnlr', 'liver_mets'],
                               col='score'):
     # Multivariate Cox PH: model score + clinical covariates → PFS.
-    # Score được scale [0,1] trước khi fit để HR có thể so sánh giữa models.
-    # penalizer=0.1 để tránh overfitting khi covariates có collinearity.
-    # Returns: CoxPHFitter object (dùng .summary để lấy HR, p-value, 95% CI).
+    # The score is scaled to [0,1] before fitting so the HR is comparable between models.
+    # penalizer=0.1 to avoid overfitting when the covariates are collinear.
+    # Returns: a CoxPHFitter object (use .summary for the HR, p-value, 95% CI).
     available_covs = [c for c in covariates if c in df_clinical.columns]
     df = summary_df[[col]].join(
         df_clinical[available_covs + ['pfs', 'pfs_censor']], how='inner'
@@ -6283,8 +6283,8 @@ def compute_multivariate_cox(summary_df, df_clinical,
 
 
 def generate_forest_plot(cph_results_dict, panel=None):
-    # Forest plot: HR (95% CI) cho biến 'score' từ nhiều CoxPHFitter objects.
-    # Đường đỏ đứt tại HR=1 (null hypothesis).
+    # Forest plot: HR (95% CI) of the 'score' variable from several CoxPHFitter objects.
+    # Dashed red line at HR=1 (null hypothesis).
     # cph_results_dict: {'model_name': CoxPHFitter_object, ...}
     fig, ax = plt.subplots(figsize=(9, max(3, len(cph_results_dict) * 0.8 + 1)))
     y_pos = list(range(len(cph_results_dict)))
@@ -6318,10 +6318,10 @@ def generate_forest_plot(cph_results_dict, panel=None):
 # ── Prompt 3: Calibration — Brier Score ──────────────────────────────────────
 
 def compute_brier_score_curve(summary_df, df_clinical, times=None, col='score'):
-    # Integrated Brier Score (IBS) + Brier score tại từng timepoint.
-    # IBS < 0.25 = tốt hơn random (baseline null model).
-    # Dùng Cox PH đơn biến để chuyển risk score → survival probability S(t|x).
-    # times: array timepoints (tháng); nếu None → 30 điểm từ Q10 đến Q90.
+    # Integrated Brier Score (IBS) + Brier score at each time point.
+    # IBS < 0.25 = better than random (null baseline model).
+    # A univariable Cox PH model turns the risk score into a survival probability S(t|x).
+    # times: array of time points (months); if None -> 30 points from Q10 to Q90.
     # Returns: (times_arr, brier_vals, ibs)
     from sksurv.metrics import brier_score, integrated_brier_score
     from sksurv.util import Surv
@@ -6332,14 +6332,14 @@ def compute_brier_score_curve(summary_df, df_clinical, times=None, col='score'):
     if times is None:
         times = np.linspace(df['pfs'].quantile(0.1), df['pfs'].quantile(0.9), 30)
 
-    # Giới hạn times trong range hợp lệ (tránh extrapolation ngoài data)
+    # Restrict times to the valid range (avoid extrapolating outside the data)
     t_min = df['pfs'].min() + 1e-6
     t_max = df['pfs'].max() - 1e-6
     times = np.array([t for t in times if t_min < t < t_max])
     if len(times) == 0:
-        raise ValueError("Không có timepoint nào trong range hợp lệ của PFS data.")
+        raise ValueError("No time point inside the valid range of the PFS data.")
 
-    # Fit Cox PH đơn biến để lấy survival function S(t|score)
+    # Fit a univariable Cox PH model to get the survival function S(t|score)
     df_cox = df[[col, 'pfs', 'pfs_censor']].copy()
     score_std = df_cox[col].std()
     if score_std > 0:
@@ -6359,7 +6359,7 @@ def compute_brier_score_curve(summary_df, df_clinical, times=None, col='score'):
 
 
 def generate_brier_score_plot(brier_results_dict, panel=None):
-    # Line plot Brier score theo thời gian + IBS trong legend.
+    # Line plot of the Brier score over time + IBS in the legend.
     # brier_results_dict: {'model_name': (times_arr, brier_vals, ibs), ...}
     fig, ax = plt.subplots(figsize=(8, 5))
     for name, (times_arr, brier_vals, ibs) in brier_results_dict.items():

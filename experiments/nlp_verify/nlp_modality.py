@@ -1,4 +1,4 @@
-"""Build NLP-clinical embedding (13 biến lâm sàng -> câu chữ -> MiniLM 384-dim) + tích hợp modality."""
+"""Build the NLP clinical embedding (13 clinical variables -> sentence -> MiniLM 384-dim) + integrate it as a modality."""
 import sys
 from pathlib import Path
 
@@ -15,7 +15,7 @@ LABS = "cnl_dem_labs"
 
 
 def build_nlp_cache(ctx):
-    """Embed 13 biến cnl_dem_labs -> parquet (index=patient)."""
+    """Embed the 13 cnl_dem_labs variables -> parquet (index=patient)."""
     if CACHE.exists():
         return pd.read_parquet(CACHE)
     from clinical_nlp_embedding import ClinicalTextEmbedder

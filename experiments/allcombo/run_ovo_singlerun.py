@@ -1,6 +1,6 @@
-"""OvO single-run (1-lần, thứ tự tự nhiên) cho BM1/BM2 — mảnh còn thiếu để so đỉnh 3 model.
+"""OvO single run (natural order) for BM1/BM2: the missing piece for comparing the best of the 3 models.
 
-train_ovo gốc không guard 0-feature -> sao y vòng fold + guard như safe DyAM, dùng MultiModalDynamicModelOvO.
+The original train_ovo has no 0-feature guard -> copy the fold loop + guard as in the safe DyAM, using MultiModalDynamicModelOvO.
 """
 
 import sys
@@ -56,7 +56,7 @@ def auc_of(summ):
 
 def main():
     ctx = load_all()
-    print(f"\n{'=' * 70}\nOvO single-run (1-lần, tự nhiên) — mảnh còn thiếu\n{'=' * 70}")
+    print(f"\n{'=' * 70}\nOvO single run (natural order): the missing piece\n{'=' * 70}")
     for bm, (mods, filt) in COMBOS.items():
         data, mask, labels = get_training_data(mods, ctx.modality_dict, ctx.modality_MASK, ctx.df_outcomes)
         l1 = ctx.rad_filters if filt else {}

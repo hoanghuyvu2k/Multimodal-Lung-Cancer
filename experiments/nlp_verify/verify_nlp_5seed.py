@@ -1,17 +1,17 @@
-"""SK-3/4/5: chạy lại Bảng 5, 6, 7, 8 bằng đánh giá 5-seed thay cho đơn-phân-hoạch.
+"""SK-3/4/5: re-run Tables 5, 6, 7 and 8 with the 5-seed evaluation instead of a single partition.
 
-Bảng 5–8 của bài báo dùng MỘT lần chia 10-fold. Kiểm chứng 2026-09-30 cho thấy chúng không
-tái lập được và hiệu ứng NLP đảo chiều — đúng như §3.2 của chính bài báo đã cảnh báo về tính
-không ổn định của số đơn-phân-hoạch. Script này đánh giá đúng 11 biến thể đó bằng harness
-5-seed chuẩn (§0 của result/training-results.md), cho cả 4 nhóm chỉ số:
+Tables 5-8 of the earlier paper draft used ONE 10-fold split. A check on 2026-09-30 showed that they did not
+reproduce and that the NLP effect reversed, as §3.2 of the same draft had warned about the
+instability of single-partition numbers. This script evaluates the same 11 variants with the standard
+5-seed harness (§0 of result/training-results.md), for all 4 groups of metrics:
 
-    AUC (Bảng 5, 6) · C-index + Cox HR (Bảng 7) · KM log-rank χ² (Bảng 8)
+    AUC (Tables 5, 6) · C-index + Cox HR (Table 7) · KM log-rank χ² (Table 8)
 
-Mỗi chỉ số báo mean ± sd trên 5 seed, kèm paired bootstrap so với biến thể "No clinical".
+Each metric is reported as mean ± sd over 5 seeds, with a paired bootstrap against the "No clinical" variant.
 
-Chạy từ code/:
+Run from code/:
     PYTHONIOENCODING=utf-8 python experiments/nlp_verify/verify_nlp_5seed.py
-Kết quả:
+Output:
     experiments/results/verify_nlp_5seed.json
 """
 import sys
@@ -23,7 +23,7 @@ for _p in (str(_ROOT), str(_EXP)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-# Vá scipy >= 1.14 (BracketError trên cột radiomics suy biến) — xem experiments/verify_all.py
+# Patch for scipy >= 1.14 (BracketError on degenerate radiomics columns); see experiments/verify_all.py
 import sklearn.preprocessing._data as _skd                        # noqa: E402
 
 _orig_yj = _skd.PowerTransformer._yeo_johnson_optimize
@@ -55,7 +55,7 @@ from lung_helpers import (                                        # noqa: E402
     get_training_data, train,
 )
 
-# Số đơn-phân-hoạch đang in trong bài, để đối chiếu
+# Single-partition numbers printed in the draft, for comparison
 PAPER_AUC = {
     ("IHC-A", "No clinical"): 0.764, ("IHC-A", "+ Labs"): 0.768,
     ("IHC-A", "+ NLP raw"): 0.781, ("IHC-A", "+ NLP-PCA16"): 0.784,
@@ -64,13 +64,13 @@ PAPER_AUC = {
     ("IHC-G", "No clinical"): 0.784, ("IHC-G", "+ Labs"): 0.788,
     ("IHC-G", "+ NLP raw"): 0.813, ("IHC-G", "+ NLP-PCA16"): 0.812,
 }
-PAPER_SURV = {   # (C-index, Cox HR) của Bảng 7
+PAPER_SURV = {   # (C-index, Cox HR) of Table 7
     ("IHC-A", "No clinical"): (0.623, 5.30), ("IHC-A", "+ Labs"): (0.626, 5.31),
     ("IHC-A", "+ NLP raw"): (0.625, 5.91), ("IHC-A", "+ NLP-PCA16"): (0.628, 6.07),
     ("IHC-G", "No clinical"): (0.626, 4.74), ("IHC-G", "+ Labs"): (0.632, 4.49),
     ("IHC-G", "+ NLP raw"): (0.632, 4.97), ("IHC-G", "+ NLP-PCA16"): (0.631, 4.54),
 }
-PAPER_KM = {     # χ² của Bảng 8
+PAPER_KM = {     # χ² of Table 8
     ("IHC-A", "No clinical"): 28.17, ("IHC-A", "+ NLP-PCA16"): 23.74,
     ("IHC-G", "No clinical"): 20.07, ("IHC-G", "+ NLP-PCA16"): 28.92,
 }
@@ -85,7 +85,7 @@ def load_clinical():
 
 
 def km_chi2(summ, clin):
-    """Log-rank χ² khi chia hai nhóm tại median điểm nguy cơ."""
+    """Log-rank χ² when splitting into two groups at the median risk score."""
     c = clin.loc[summ.index]
     hi = (summ["score"] > summ["score"].median()).values
     r = logrank_test(c.loc[hi, "pfs"], c.loc[~hi, "pfs"],
@@ -95,7 +95,7 @@ def km_chi2(summ, clin):
 
 
 def run_5seed(ctx, clin, arm_mod, extra, no_scale_names):
-    """Huấn luyện 5 seed (hoán vị nhãn như harness chuẩn), trả mọi chỉ số per-seed."""
+    """Train 5 seeds (label permutation as in the standard harness) and return every per-seed metric."""
     mods = BASE + [arm_mod] + extra
     data, mask, labels = get_training_data(mods, ctx.modality_dict,
                                            ctx.modality_MASK, ctx.df_outcomes)
@@ -144,10 +144,10 @@ def main():
     print(f"\n5-seed x {FOLDS}-fold, seeds={B.SEEDS}\n")
 
     payload = {"config": {**MODEL_PARAMS, "folds": FOLDS, "seeds": B.SEEDS,
-                          "model": "train (DyAM)", "note": "thay cho so don-phan-hoach Bang 5-8"},
+                          "model": "train (DyAM)", "note": "replaces the single-partition numbers of Tables 5-8"},
                "arms": {}}
-    hdr = (f"{'arm':<7}{'variant':<22}{'AUC 5-seed':>18}{'bài':>7}"
-           f"{'C-index':>16}{'bài':>7}{'Cox HR':>15}{'bài':>7}{'KM χ²':>15}")
+    hdr = (f"{'arm':<7}{'variant':<22}{'AUC 5-seed':>18}{'draft':>7}"
+           f"{'C-index':>16}{'draft':>7}{'Cox HR':>15}{'draft':>7}{'KM χ²':>15}")
     print(hdr); print("-" * len(hdr))
 
     for arm, arm_mod in ARMS.items():
@@ -155,10 +155,10 @@ def main():
         ref_res = None
         for name, extra, no_scale in VARIANTS:
             if (arm, name) not in PAPER_AUC:
-                continue                       # Bảng 6/7 nhánh IHC-G chỉ có 4 biến thể
+                continue                       # Tables 6/7: the IHC-G arm has only 4 variants
             r = run_5seed(ctx, clin, arm_mod, extra, no_scale)
             if ref_res is None:
-                ref_res = r                    # "No clinical" làm mốc cho bootstrap
+                ref_res = r                    # "No clinical" is the reference for the bootstrap
             auc_m, auc_s = ms(r["auc"]); ci_m, ci_s = ms(r["cindex"])
             hr_m, hr_s = ms(r["hr"]);    km_m, km_s = ms(r["km"])
             p_auc = PAPER_AUC.get((arm, name))
@@ -182,9 +182,9 @@ def main():
                   f"{f'{ci_m:.3f}±{ci_s:.3f}':>16}{(f'{p_ci:.3f}' if p_ci else '-'):>7}"
                   f"{f'{hr_m:.2f}±{hr_s:.2f}':>15}{(f'{p_hr:.2f}' if p_hr else '-'):>7}"
                   f"{f'{km_m:.1f}±{km_s:.1f}':>15}"
-                  f"{(f'  (bài {p_km:.2f})' if p_km else '')}", flush=True)
+                  f"{(f'  (draft {p_km:.2f})' if p_km else '')}", flush=True)
 
-    print("\nXONG — experiments/results/verify_nlp_5seed.json")
+    print("\nDONE: experiments/results/verify_nlp_5seed.json")
 
 
 if __name__ == "__main__":

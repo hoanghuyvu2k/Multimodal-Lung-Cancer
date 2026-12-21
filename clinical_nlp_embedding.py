@@ -4,11 +4,11 @@ import numpy as np
 try:
     from sentence_transformers import SentenceTransformer
 except ImportError:
-    print("WARNING: Chưa cài đặt sentence-transformers. Hãy chạy lệnh: pip install sentence-transformers")
+    print("WARNING: sentence-transformers is not installed. Run: pip install sentence-transformers")
 
 def df_to_text_prompts(df_clinical_labs):
     """
-    Prompt v1 — mô tả đầy đủ, dùng cho all-MiniLM-L6-v2.
+    Prompt v1: full description, used with all-MiniLM-L6-v2.
     """
     prompts = []
     df_clean = df_clinical_labs.fillna(0)
@@ -44,8 +44,8 @@ def df_to_text_prompts(df_clinical_labs):
 
 def df_to_text_prompts_v2(df_clinical_labs):
     """
-    Prompt v2 — nhấn mạnh yếu tố tiên lượng ICI, phù hợp với Bio_ClinicalBERT.
-    Ngắn hơn v1, tập trung vào risk factors lâm sàng liên quan đến đáp ứng miễn dịch.
+    Prompt v2: emphasises ICI prognostic factors, suited to Bio_ClinicalBERT.
+    Shorter than v1, focused on the clinical risk factors related to immunotherapy response.
     """
     prompts = []
     df_clean = df_clinical_labs.fillna(0)
@@ -93,16 +93,16 @@ class ClinicalTextEmbedder:
         try:
             self.model = SentenceTransformer(model_name)
         except Exception as e:
-            print(f"Lỗi tải mô hình NLP: {e}")
+            print(f"Failed to load the NLP model: {e}")
             raise e
         self.dim = self.model.get_sentence_embedding_dimension()
-        print(f"   [NLP Module] Load thành công. Dimensionality: {self.dim}")
+        print(f"   [NLP Module] Loaded. Dimensionality: {self.dim}")
 
     def embed_dataframe(self, df_clinical_labs):
         print(f"   [NLP Module] Encoding {len(df_clinical_labs)} prompts (dim={self.dim})...")
         prompts = df_to_text_prompts(df_clinical_labs)
 
-        print("\n   --- VÍ DỤ PROMPT (all-MiniLM) ---")
+        print("\n   --- EXAMPLE PROMPT (all-MiniLM) ---")
         print(f"   ▶ {prompts[0]}\n")
 
         embeddings = self.model.encode(prompts, show_progress_bar=False)
@@ -113,9 +113,9 @@ class ClinicalTextEmbedder:
 
 class HFBERTEmbedder:
     """
-    Embedder cho các BERT-based model từ HuggingFace (Bio_ClinicalBERT, BiomedBERT).
-    Dùng mean pooling trên last hidden state → 768-dim vector.
-    Yêu cầu: pip install transformers
+    Embedder for BERT-based HuggingFace models (Bio_ClinicalBERT, BiomedBERT).
+    Mean pooling over the last hidden state -> 768-dim vector.
+    Requires: pip install transformers
     """
 
     def __init__(self, model_name='emilyalsentzer/Bio_ClinicalBERT'):
@@ -128,13 +128,13 @@ class HFBERTEmbedder:
             self.hf_model.eval()
             self.torch = torch
         except ImportError:
-            raise ImportError("Cần cài thêm: pip install transformers")
+            raise ImportError("Missing dependency: pip install transformers")
         except Exception as e:
-            print(f"Lỗi tải model: {e}")
+            print(f"Failed to load the model: {e}")
             raise
         self.dim = self.hf_model.config.hidden_size
         self.model_name = model_name
-        print(f"   [NLP Module] Load thành công. Embedding dim: {self.dim}")
+        print(f"   [NLP Module] Loaded. Embedding dim: {self.dim}")
 
     def _mean_pool(self, model_output, attention_mask):
         token_emb = model_output.last_hidden_state
@@ -147,7 +147,7 @@ class HFBERTEmbedder:
         else:
             prompts = df_to_text_prompts(df_clinical_labs)
 
-        print(f"\n   --- VÍ DỤ PROMPT (Bio_ClinicalBERT v{prompt_version[-1]}) ---")
+        print(f"\n   --- EXAMPLE PROMPT (Bio_ClinicalBERT v{prompt_version[-1]}) ---")
         print(f"   ▶ {prompts[0]}\n")
         print(f"   [NLP Module] Encoding {len(prompts)} prompts (dim={self.dim})...")
 
@@ -170,7 +170,7 @@ class HFBERTEmbedder:
 
 def prepare_nlp_clinical_modality(df_dict, df_labs, modality_mask, name='cnl_nlp_embedding'):
     """
-    all-MiniLM-L6-v2 → 384-dim. Dùng cho các cell cũ.
+    all-MiniLM-L6-v2 -> 384-dim. Used by the older cells.
     """
     embedder = ClinicalTextEmbedder(model_name='sentence-transformers/all-MiniLM-L6-v2')
     df_embeddings = embedder.embed_dataframe(df_labs)
@@ -189,8 +189,8 @@ def prepare_clinical_bert_modality(df_dict, df_labs, modality_mask,
                                     model_name='emilyalsentzer/Bio_ClinicalBERT',
                                     prompt_version='v2'):
     """
-    Bio_ClinicalBERT (hoặc BiomedBERT) → 768-dim.
-    Dùng no_scale khi đưa vào DyAM (embeddings đã chuẩn hóa).
+    Bio_ClinicalBERT (or BiomedBERT) -> 768-dim.
+    Use no_scale when feeding it to DyAM (the embeddings are already normalised).
     """
     embedder = HFBERTEmbedder(model_name=model_name)
     df_embeddings = embedder.embed_dataframe(df_labs, prompt_version=prompt_version)

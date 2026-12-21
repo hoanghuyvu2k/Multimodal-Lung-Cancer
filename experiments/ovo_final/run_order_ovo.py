@@ -1,6 +1,6 @@
-"""W3 — giữ-ngoài theo số chụp (T1) và đường cong học (T2) cho DyAM+NLP và OvO+NLP (cùng đường chạy build_l1).
+"""W3: hold-out by accession number (T1) and learning curve (T2) for DyAM+NLP and OvO+NLP (same build_l1 path).
     python experiments/ovo_final/run_order_ovo.py t1 | t2
-Kết quả: results/order_ovo_t1.json, order_ovo_t2.json"""
+Output: results/order_ovo_t1.json, order_ovo_t2.json"""
 import json
 import sys
 from pathlib import Path
@@ -114,4 +114,4 @@ if __name__ == "__main__":
     torch.set_num_threads(2)
     ctx = load_all(); add_nlp_modality(ctx)
     t1(ctx) if sys.argv[1] == "t1" else t2(ctx)
-    print("XONG")
+    print("DONE")

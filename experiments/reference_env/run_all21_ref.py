@@ -1,12 +1,12 @@
-"""21 tổ hợp của bài báo gốc trong MÔI TRƯỜNG THAM CHIẾU (ref-linux-py38):
-DyAM, OvO, NLP+DyAM, NLP+OvO; mỗi biến thể: 1 lần chạy đơn (seed 42, thứ tự tự nhiên như notebook) + 5 seed (hoán vị nhãn).
+"""The 21 combinations of the original paper in the REFERENCE ENVIRONMENT (ref-linux-py38):
+DyAM, OvO, NLP+DyAM, NLP+OvO; for each variant: 1 single run (seed 42, natural order as in the notebook) + 5 seeds (label permutation).
 
-Cấu hình (xem document/2026-10-13_reference-training-config/): epochs 125, lr 0.01, alpha 0.001, beta 0.0, cross_modality False,
-attention_gate_enabled=False cho đơn nguồn, ctx.rad_filters (l1_strength 0.1), KFold 10 random_state=0, discovery n=247.
-NLP: thay Labs (hoặc thêm vào base) bằng cnl_nlp (MiniLM 384-d, no_scale).
+Configuration: epochs 125, lr 0.01, alpha 0.001, beta 0.0, cross_modality False,
+attention_gate_enabled=False for single sources, ctx.rad_filters (l1_strength 0.1), KFold 10 random_state=0, discovery n=247.
+NLP: replaces Labs (or is added to the base) with cnl_nlp (MiniLM 384-d, no_scale).
 
     run_ref.sh experiments/reference_env/run_all21_ref.py --part=0/4
-Kết quả: experiments/results/ref_all21_part{i}.json (lưu tăng dần, chạy tiếp được).
+Output: experiments/results/ref_all21_part{i}.json (saved incrementally, can resume).
 """
 import json
 import sys
@@ -43,7 +43,7 @@ def run(train_fn, mods, ftype, ctx):
     params = dict(B.MODEL_PARAMS)
     params["no_scale"] = [mods.index("cnl_nlp")] if "cnl_nlp" in mods else []
     if len(mods) == 1:
-        params["attention_gate_enabled"] = False       # như notebook gốc cho đơn nguồn
+        params["attention_gate_enabled"] = False       # as in the original notebook for single sources
     s, _ = train_fn(data, mask, labels, l1, params, folds=B.FOLDS, seed=42)
     single = auc(s)
     per = []
@@ -73,7 +73,7 @@ def main():
         f.write_text(json.dumps(done, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
         e = done[label]
         print(f"[ref21] {label}: " + " | ".join(f"{v} 1r {e[v]['single_run']:.4f} 5s {e[v]['mean']:.4f}" for v in ("dyam", "ovo", "dyam_nlp", "ovo_nlp")), flush=True)
-    print("XONG")
+    print("DONE")
 
 
 if __name__ == "__main__":

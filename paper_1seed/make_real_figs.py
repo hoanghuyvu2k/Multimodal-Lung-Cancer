@@ -1,14 +1,14 @@
-"""Hình 4 (KM), Hình 5 (tóm tắt sống còn), Hình S3 (bootstrap), Hình S4 (scatter OvO vs DyAM) từ DỮ LIỆU THẬT của môi trường tham chiếu.
+"""Figure 4 (KM), Figure 5 (survival summary), Figure S3 (bootstrap), Figure S4 (OvO vs DyAM scatter) from the REAL DATA of the reference environment.
 
-Thay cho paper/drafts/make_fig4_km.py (thời gian sống MÔ PHỎNG), make_fig3_fig5.py (số gõ cứng của phân hoạch cũ, IBS),
-make_figS3_bootstrap.py (xấp xỉ chuẩn giải tích) và make_figS4_ovo_scatter.py (Excel Windows cũ).
+Replaces earlier draft scripts that used SIMULATED survival times, hard-coded numbers of an old partition (IBS),
+an analytic normal approximation, or an old Windows Excel export.
 
-Nguồn:  experiments/results/ref/survival_scores/*.csv   điểm nguy cơ ngoài-fold, 11 biến thể x 5 seed
+Sources:  experiments/results/ref/survival_scores/*.csv   out-of-fold risk scores, 11 variants x 5 seeds
         experiments/results/ref/{verify_nlp_5seed,tdauc_5seed}.json
         experiments/results/ref_all21_part*.json
-        ../datasets/18193MSKMINDProjectM-...csv  (pfs tháng, pfs_censor = 1 là sự kiện)
-Chạy từ paper/:   python make_real_figs.py
-Hình 4 dùng seed 42 (một phân hoạch 10-fold) và chia đôi tại TRUNG VỊ điểm nguy cơ, đúng cách km_chi2() của verify_nlp_5seed.py.
+        ../datasets/18193MSKMINDProjectM-...csv  (pfs in months, pfs_censor = 1 is an event)
+Run from paper/:   python make_real_figs.py
+Figure 4 uses seed 42 (one 10-fold partition) and splits at the MEDIAN risk score, exactly as km_chi2() of verify_nlp_5seed.py.
 """
 import glob
 import json
