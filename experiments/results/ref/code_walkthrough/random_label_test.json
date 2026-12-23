@@ -1,0 +1,104 @@
+{
+ "env": "ref-linux-py38",
+ "model": "noam",
+ "cfg": 21,
+ "config_label": "Rad+IHC-G+Gen+PDL1+Labs",
+ "n": 247,
+ "perm_seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "runs": [
+  {
+   "auc": 0.8243243243243243,
+   "empty_folds": 0,
+   "train_auc_mean": 0.9051755834435736,
+   "labels": "real",
+   "arm": "correct"
+  },
+  {
+   "auc": 0.8347863993025284,
+   "empty_folds": 0,
+   "train_auc_mean": 0.9008001232843126,
+   "labels": "real",
+   "arm": "leaky"
+  },
+  {
+   "auc": 0.5978204010462076,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8626178960687867,
+   "labels": "perm0",
+   "arm": "correct"
+  },
+  {
+   "auc": 0.6755013077593723,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8558626783211494,
+   "labels": "perm0",
+   "arm": "leaky"
+  },
+  {
+   "auc": 0.48413251961639064,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8472715365183513,
+   "labels": "perm1",
+   "arm": "correct"
+  },
+  {
+   "auc": 0.5487358326068004,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8534565479786179,
+   "labels": "perm1",
+   "arm": "leaky"
+  },
+  {
+   "auc": 0.542458587619878,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8510831253842435,
+   "labels": "perm2",
+   "arm": "correct"
+  },
+  {
+   "auc": 0.6001743679163035,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8640177687467849,
+   "labels": "perm2",
+   "arm": "leaky"
+  },
+  {
+   "auc": 0.3748910200523104,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8068934087475268,
+   "labels": "perm3",
+   "arm": "correct"
+  },
+  {
+   "auc": 0.5131647776809067,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8123106227447876,
+   "labels": "perm3",
+   "arm": "leaky"
+  },
+  {
+   "auc": 0.49023539668700966,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8577843299727175,
+   "labels": "perm4",
+   "arm": "correct"
+  },
+  {
+   "auc": 0.5315605928509154,
+   "empty_folds": 0,
+   "train_auc_mean": 0.8518245281430369,
+   "labels": "perm4",
+   "arm": "leaky"
+  }
+ ],
+ "perm_correct_mean": 0.4979075850043593,
+ "perm_correct_sd": 0.0826877451562224,
+ "perm_leaky_mean": 0.5738273757628597,
+ "perm_leaky_sd": 0.06543655271500685
+}

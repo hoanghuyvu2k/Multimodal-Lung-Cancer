@@ -1,0 +1,347 @@
+{
+ "env": "ref-linux-py38",
+ "runs": {
+  "dyam_cfg17": {
+   "config_label": "Rad+IHC-A+Gen+PDL1",
+   "modalities": [
+    "rad_lesion_pc",
+    "rad_lesion_pl",
+    "rad_lesion_ln",
+    "path_ihc_pdl1",
+    "gen_driver_mut_amp",
+    "cnl_pdl1_score"
+   ],
+   "n_patients": 247,
+   "selection": {
+    "auc": 0.7982563208369662,
+    "ci": [
+     0.7353828732192325,
+     0.8611297684546999
+    ],
+    "train_auc_mean": 0.8920460797619274,
+    "train_auc_sd": 0.013064814787125305,
+    "dims_fold0": [
+     31,
+     3,
+     29,
+     18,
+     11,
+     1
+    ],
+    "dims_min": [
+     24,
+     1,
+     21,
+     18,
+     11,
+     1
+    ],
+    "dims_max": [
+     45,
+     13,
+     41,
+     18,
+     11,
+     1
+    ],
+    "n_params_min": 610,
+    "n_params_max": 904
+   },
+   "no_selection": {
+    "auc": 0.6478639930252834,
+    "ci": [
+     0.5674623269909533,
+     0.7282656590596135
+    ],
+    "train_auc_mean": 0.897156585292235,
+    "train_auc_sd": 0.017235139926631123,
+    "dims_fold0": [
+     1688,
+     1688,
+     1688,
+     18,
+     11,
+     1
+    ],
+    "dims_min": [
+     1688,
+     1688,
+     1688,
+     18,
+     11,
+     1
+    ],
+    "dims_max": [
+     1688,
+     1688,
+     1688,
+     18,
+     11,
+     1
+    ],
+    "n_params_min": 35701,
+    "n_params_max": 35701
+   }
+  },
+  "dyam_ovo_cfg18": {
+   "config_label": "Rad+IHC-G+Gen+PDL1",
+   "modalities": [
+    "rad_lesion_pc",
+    "rad_lesion_pl",
+    "rad_lesion_ln",
+    "path_ihc_glcm",
+    "gen_driver_mut_amp",
+    "cnl_pdl1_score"
+   ],
+   "n_patients": 247,
+   "selection": {
+    "auc": 0.8005231037489104,
+    "ci": [
+     0.735270246834042,
+     0.8657759606637789
+    ],
+    "train_auc_mean": 0.9052225032676665,
+    "train_auc_sd": 0.006691411766917185,
+    "dims_fold0": [
+     31,
+     3,
+     29,
+     150,
+     11,
+     1
+    ],
+    "dims_min": [
+     24,
+     1,
+     21,
+     150,
+     11,
+     1
+    ],
+    "dims_max": [
+     45,
+     13,
+     41,
+     150,
+     11,
+     1
+    ],
+    "n_params_min": 438,
+    "n_params_max": 522
+   },
+   "no_selection": {
+    "auc": 0.7019180470793374,
+    "ci": [
+     0.6271931894797836,
+     0.7766429046788911
+    ],
+    "train_auc_mean": 0.9071308257777971,
+    "train_auc_sd": 0.01710521730148476,
+    "dims_fold0": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1
+    ],
+    "dims_min": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1
+    ],
+    "dims_max": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1
+    ],
+    "n_params_min": 10464,
+    "n_params_max": 10464
+   }
+  },
+  "dyam_nlp_cfg21": {
+   "config_label": "Rad+IHC-G+Gen+PDL1+Labs",
+   "modalities": [
+    "rad_lesion_pc",
+    "rad_lesion_pl",
+    "rad_lesion_ln",
+    "path_ihc_glcm",
+    "gen_driver_mut_amp",
+    "cnl_pdl1_score",
+    "cnl_nlp"
+   ],
+   "n_patients": 247,
+   "selection": {
+    "auc": 0.8029642545771578,
+    "ci": [
+     0.7379543965034003,
+     0.8679741126509153
+    ],
+    "train_auc_mean": 0.9124305609945506,
+    "train_auc_sd": 0.007346423783864462,
+    "dims_fold0": [
+     31,
+     3,
+     29,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_min": [
+     24,
+     1,
+     21,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_max": [
+     45,
+     13,
+     41,
+     150,
+     11,
+     1,
+     384
+    ],
+    "n_params_min": 4833,
+    "n_params_max": 5169
+   },
+   "no_selection": {
+    "auc": 0.6735832606800347,
+    "ci": [
+     0.5940629349870273,
+     0.7531035863730421
+    ],
+    "train_auc_mean": 0.9190610452281194,
+    "train_auc_sd": 0.016712173249151637,
+    "dims_fold0": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_min": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_max": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1,
+     384
+    ],
+    "n_params_min": 44937,
+    "n_params_max": 44937
+   }
+  },
+  "noam_cfg21": {
+   "config_label": "Rad+IHC-G+Gen+PDL1+Labs",
+   "modalities": [
+    "rad_lesion_pc",
+    "rad_lesion_pl",
+    "rad_lesion_ln",
+    "path_ihc_glcm",
+    "gen_driver_mut_amp",
+    "cnl_pdl1_score",
+    "cnl_nlp"
+   ],
+   "n_patients": 247,
+   "selection": {
+    "auc": 0.8243243243243241,
+    "ci": [
+     0.7652292430262588,
+     0.8834194056223894
+    ],
+    "train_auc_mean": 0.9051755834435736,
+    "train_auc_sd": 0.005553170868980775,
+    "dims_fold0": [
+     31,
+     3,
+     29,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_min": [
+     24,
+     1,
+     21,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_max": [
+     45,
+     13,
+     41,
+     150,
+     11,
+     1,
+     384
+    ],
+    "n_params_min": 1208,
+    "n_params_max": 1292
+   },
+   "no_selection": {
+    "auc": 0.7470793374019178,
+    "ci": [
+     0.6770117579538999,
+     0.8171469168499357
+    ],
+    "train_auc_mean": 0.9120894575670879,
+    "train_auc_sd": 0.013489764707333313,
+    "dims_fold0": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_min": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1,
+     384
+    ],
+    "dims_max": [
+     1688,
+     1688,
+     1688,
+     150,
+     11,
+     1,
+     384
+    ],
+    "n_params_min": 11234,
+    "n_params_max": 11234
+   }
+  }
+ }
+}

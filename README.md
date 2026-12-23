@@ -195,6 +195,7 @@ experiments/
   ovo_final/, validation/    source-order, leave-one-source-out and missing-source analyses
   context_test/              clinical sentence against controls (key-value text, values only, random projection)
   attn_concentration/        spread of the attention weights
+  code_walkthrough/          loss curves, leakage checks, nested CV and feature-selection ablation (source-code slides)
   results/                   stored outputs of the runs (out-of-fold scores, JSON summaries) used by the tables and figures
 paper_1seed/                 scripts that write the tables (tables/*.tex) and figures (figures/, supplementary/figures/)
 Figures-Finalized.ipynb      original DyAM notebook (Vanguri et al.), source of the 21 configurations
@@ -317,6 +318,17 @@ $S experiments/survival/compute_tdauc_21_single.py
 $S experiments/survival/compute_tdauc_single.py
 $S experiments/survival/compute_tdauc_bm1_single.py
 $S experiments/survival/compute_tdauc.py --ref
+```
+
+Checks of the training procedure (NOAM configuration 21 unless stated; outputs in `experiments/results/ref/code_walkthrough/`):
+
+```bash
+R="bash experiments/reference_env/run_ref.sh"
+$R experiments/code_walkthrough/run_code_slides_data.py      # per-epoch loss curves, parameter counts, held-out labels flipped
+$R experiments/code_walkthrough/run_random_label_test.py     # random labels: pipeline vs feature selection on all patients
+$R experiments/code_walkthrough/run_nested_cv.py             # nested CV over (lr, alpha): tuning without the test folds
+$R experiments/code_walkthrough/run_no_feature_selection.py  # all radiomics columns, no feature selection (4 models)
+python experiments/code_walkthrough/plot_loss_curves.py loss_curves.png
 ```
 
 Steps that need other packages: `sentence-transformers` for `experiments/context_test/make_context.py` and `transformers` for
