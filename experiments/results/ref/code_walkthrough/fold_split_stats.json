@@ -1,0 +1,131 @@
+{
+ "config": "Rad+IHC-G+Gen+PDL1+Labs",
+ "modalities": [
+  "rad_lesion_pc",
+  "rad_lesion_pl",
+  "rad_lesion_ln",
+  "path_ihc_glcm",
+  "gen_driver_mut_amp",
+  "cnl_pdl1_score",
+  "cnl_nlp"
+ ],
+ "n": 247,
+ "n_nonresp": 185,
+ "n_resp": 62,
+ "available_per_source": {
+  "rad_lesion_pc": 163,
+  "rad_lesion_pl": 21,
+  "rad_lesion_ln": 67,
+  "path_ihc_glcm": 105,
+  "gen_driver_mut_amp": 247,
+  "cnl_pdl1_score": 201,
+  "cnl_nlp": 247
+ },
+ "first_index": [
+  "P-0013653",
+  "P-0013406",
+  "P-0016185"
+ ],
+ "folds": [
+  {
+   "fold": 0,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 165,
+   "train_resp": 57,
+   "test_nonresp": 20,
+   "test_resp": 5,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 1,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 168,
+   "train_resp": 54,
+   "test_nonresp": 17,
+   "test_resp": 8,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 2,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 166,
+   "train_resp": 56,
+   "test_nonresp": 19,
+   "test_resp": 6,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 3,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 168,
+   "train_resp": 54,
+   "test_nonresp": 17,
+   "test_resp": 8,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 4,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 166,
+   "train_resp": 56,
+   "test_nonresp": 19,
+   "test_resp": 6,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 5,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 166,
+   "train_resp": 56,
+   "test_nonresp": 19,
+   "test_resp": 6,
+   "test_has_P-0004476": true
+  },
+  {
+   "fold": 6,
+   "n_train": 222,
+   "n_test": 25,
+   "train_nonresp": 164,
+   "train_resp": 58,
+   "test_nonresp": 21,
+   "test_resp": 4,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 7,
+   "n_train": 223,
+   "n_test": 24,
+   "train_nonresp": 169,
+   "train_resp": 54,
+   "test_nonresp": 16,
+   "test_resp": 8,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 8,
+   "n_train": 223,
+   "n_test": 24,
+   "train_nonresp": 168,
+   "train_resp": 55,
+   "test_nonresp": 17,
+   "test_resp": 7,
+   "test_has_P-0004476": false
+  },
+  {
+   "fold": 9,
+   "n_train": 223,
+   "n_test": 24,
+   "train_nonresp": 165,
+   "train_resp": 58,
+   "test_nonresp": 20,
+   "test_resp": 4,
+   "test_has_P-0004476": false
+  }
+ ]
+}
